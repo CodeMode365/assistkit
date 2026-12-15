@@ -1,0 +1,37 @@
+{
+  "name": "assistkit-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "pnpm -r --workspace-concurrency=2 --filter \"./packages/**\" run build",
+    "typecheck": "pnpm -r --workspace-concurrency=1 run typecheck",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "playground": "pnpm --filter assistkit-examples playground",
+    "check:browser": "node scripts/check-browser-bundles.mjs",
+    "check:packages": "pnpm -r --workspace-concurrency=1 --filter \"./packages/**\" run check:package",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "pnpm build && changeset publish"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.6",
+    "@changesets/cli": "3.2.0",
+    "@eslint/js": "10.0.1",
+    "@types/node": "22",
+    "eslint": "10.17.0",
+    "jsdom": "31.3.0",
+    "publint": "0.3.25",
+    "tsup": "9.0.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vite": "8",
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": [
+      "ES2023"
+    ],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "useUnknownInCatchVariables": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "declaration": true,
+    "noEmit": true,
+    "types": [],
+    "paths": {
+      "@assistkit/core": [
+        "./packages/core/src/index.ts"
+      ],
+      "@assistkit/core/testing": [
+        "./packages/core/src/testing/index.ts"
+      ],
+      "@assistkit/server": [
+        "./packages/server/src/index.ts"
+      ],
+      "@assistkit/server/testing": [
+        "./packages/server/src/testing/index.ts"
+      ],
+      "@assistkit/server/http": [
+        "./packages/server/src/http/index.ts"
+      ],
+      "@assistkit/server/node": [
+        "./packages/server/src/node/index.ts"
+      ],
+      "@assistkit/server/tools": [
+        "./packages/server/src/builtin-tools/index.ts"
+      ],
+      "@assistkit/server/otel": [
+        "./packages/server/src/otel/index.ts"
+      ],
+      "@assistkit/providers": [
+        "./packages/providers/src/index.ts"
+      ],
+      "@assistkit/providers/*": [
+        "./packages/providers/src/*/index.ts"
+      ],
+      "@assistkit/memory": [
+        "./packages/memory/src/index.ts"
+      ],
+      "@assistkit/client": [
+        "./packages/client/src/index.ts"
+      ],
+      "@assistkit/react": [
+        "./packages/react/src/index.ts"
+      ]
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "name": "@assistkit/providers",
+  "version": "0.1.0",
+  "description": "Model provider adapters for AssistKit: OpenAI, Anthropic, Google Gemini, OpenRouter, Ollama and any OpenAI-compatible API.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "keywords": ["ai", "assistant", "llm", "openai", "anthropic", "claude", "gemini", "openrouter", "ollama"],
+  "exports": {
+    ".": {
+      "import": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+      "require": { "types": "./dist/index.d.cts", "default": "./dist/index.cjs" }
+    },
+    "./openai": {
+      "import": { "types": "./dist/openai/index.d.ts", "default": "./dist/openai/index.js" },
+      "require": { "types": "./dist/openai/index.d.cts", "default": "./dist/openai/index.cjs" }
+    },
+    "./anthropic": {
+      "import": { "types": "./dist/anthropic/index.d.ts", "default": "./dist/anthropic/index.js" },
+      "require": { "types": "./dist/anthropic/index.d.cts", "default": "./dist/anthropic/index.cjs" }
+    },
+    "./gemini": {
+      "import": { "types": "./dist/gemini/index.d.ts", "default": "./dist/gemini/index.js" },
+      "require": { "types": "./dist/gemini/index.d.cts", "default": "./dist/gemini/index.cjs" }
+    },
+    "./openrouter": {
+      "import": { "types": "./dist/openrouter/index.d.ts", "default": "./dist/openrouter/index.js" },
+      "require": { "types": "./dist/openrouter/index.d.cts", "default": "./dist/openrouter/index.cjs" }
+    },
+    "./ollama": {
+      "import": { "types": "./dist/ollama/index.d.ts", "default": "./dist/ollama/index.js" },
+      "require": { "types": "./dist/ollama/index.d.cts", "default": "./dist/ollama/index.cjs" }
+    },
+    "./openai-compatible": {
+      "import": { "types": "./dist/openai-compatible/index.d.ts", "default": "./dist/openai-compatible/index.js" },
+      "require": { "types": "./dist/openai-compatible/index.d.cts", "default": "./dist/openai-compatible/index.cjs" }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist", "README.md", "CHANGELOG.md"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc -p tsconfig.json",
+    "check:package": "publint --strict && attw --pack . --profile node16"
+  },
+  "dependencies": {
+    "@assistkit/core": "workspace:^"
+  },
+  "peerDependencies": {
+    "@anthropic-ai/sdk": ">=1.20.0 <2"
+  },
+  "peerDependenciesMeta": {
+    "@anthropic-ai/sdk": { "optional": true }
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "1.20.0"
+  },
+  "publishConfig": { "access": "public", "provenance": true },
+  "repository": { "type": "git", "url": "git+https://github.com/assistkit/assistkit.git", "directory": "packages/providers" }
+}

@@ -1,0 +1,40 @@
+# Throwaway databases for the @assistkit/memory integration tests. Nothing here is persistent.
+#   docker compose -f docker-compose.test.yml up -d --wait
+#   ASSISTKIT_TEST_POSTGRES_URL=postgres://assistkit:assistkit@127.0.0.1:55432/assistkit \
+#   ASSISTKIT_TEST_REDIS_URL=redis://127.0.0.1:56379 \
+#   ASSISTKIT_TEST_MONGODB_URL=mongodb://127.0.0.1:57017 pnpm test
+#   docker compose -f docker-compose.test.yml down
+name: assistkit-test
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: assistkit
+      POSTGRES_PASSWORD: assistkit
+      POSTGRES_DB: assistkit
+    ports: ["127.0.0.1:55432:5432"]
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U assistkit -d assistkit"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb"]
+    ports: ["127.0.0.1:56379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  mongodb:
+    image: mongo:8
+    command: ["mongod", "--wiredTigerCacheSizeGB", "0.25", "--quiet"]
+    ports: ["127.0.0.1:57017:27017"]
+    tmpfs: [/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
