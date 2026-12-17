@@ -1,8 +1,11 @@
 {
   "name": "@assistkit/providers",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Model provider adapters for AssistKit: OpenAI, Anthropic, Google Gemini, OpenRouter, Ollama and any OpenAI-compatible API.",
   "license": "MIT",
+  "author": "CodeMode365 (https://github.com/CodeMode365)",
+  "homepage": "https://github.com/CodeMode365/assistkit/tree/main/packages/providers#readme",
+  "bugs": "https://github.com/CodeMode365/assistkit/issues",
   "type": "module",
   "sideEffects": false,
   "keywords": ["ai", "assistant", "llm", "openai", "anthropic", "claude", "gemini", "openrouter", "ollama"],
@@ -60,5 +63,5 @@
     "@anthropic-ai/sdk": "1.20.0"
   },
   "publishConfig": { "access": "public", "provenance": true },
-  "repository": { "type": "git", "url": "git+https://github.com/assistkit/assistkit.git", "directory": "packages/providers" }
+  "repository": { "type": "git", "url": "git+https://github.com/CodeMode365/assistkit.git", "directory": "packages/providers" }
 }

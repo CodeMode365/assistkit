@@ -1,8 +1,11 @@
 {
   "name": "@assistkit/react",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React components and hooks for AssistKit: a drop-in chat widget, building blocks, hooks and theming.",
   "license": "MIT",
+  "author": "CodeMode365 (https://github.com/CodeMode365)",
+  "homepage": "https://github.com/CodeMode365/assistkit/tree/main/packages/react#readme",
+  "bugs": "https://github.com/CodeMode365/assistkit/issues",
   "type": "module",
   "sideEffects": [
     "*.css"
@@ -58,7 +61,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/assistkit/assistkit.git",
+    "url": "git+https://github.com/CodeMode365/assistkit.git",
     "directory": "packages/react"
   },
   "devDependencies": {

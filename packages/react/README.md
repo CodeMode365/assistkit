@@ -116,3 +116,13 @@ Or set them through the `ui` config: `theme` (`light`, `dark`, `auto` follows th
 `bottom-left`, `top-right`, `top-left`), `logoUrl`, `avatarUrl`, `userAvatarUrl`, `title`, `subtitle`,
 `brandName`, `welcomeMessage`, `suggestedQuestions`, `inputPlaceholder`, `launcherLabel`,
 `showTimestamps`. All class names start with `ak-`.
+
+## Links
+
+- Source: <https://github.com/CodeMode365/assistkit/tree/main/packages/react>
+- Issues: <https://github.com/CodeMode365/assistkit/issues>
+- Changelog: [CHANGELOG.md](https://github.com/CodeMode365/assistkit/blob/main/packages/react/CHANGELOG.md)
+
+## License
+
+[MIT](https://github.com/CodeMode365/assistkit/blob/main/packages/react/LICENSE) © 2026 CodeMode365

@@ -6,7 +6,7 @@
   "changelog": [
     "@changesets/changelog-github",
     {
-      "repo": "https://github.com/CodeMode365/assistkit.git"
+      "repo": "CodeMode365/assistkit"
     }
   ],
   "commit": true,

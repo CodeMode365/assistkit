@@ -276,3 +276,13 @@ const assistant = createAssistant({ name: "test", provider, tools: [getOrder] })
 `@assistkit/server/testing` has contract suites for custom stores (`conversationStoreContract`,
 `memoryStoreContract`). They take `describe` and `it` as arguments, so they run under Vitest, Jest or
 `node:test`, and include cross-tenant and cross-user isolation cases.
+
+## Links
+
+- Source: <https://github.com/CodeMode365/assistkit/tree/main/packages/server>
+- Issues: <https://github.com/CodeMode365/assistkit/issues>
+- Changelog: [CHANGELOG.md](https://github.com/CodeMode365/assistkit/blob/main/packages/server/CHANGELOG.md)
+
+## License
+
+[MIT](https://github.com/CodeMode365/assistkit/blob/main/packages/server/LICENSE) © 2026 CodeMode365

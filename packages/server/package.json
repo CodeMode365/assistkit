@@ -1,8 +1,11 @@
 {
   "name": "@assistkit/server",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Server runtime for AssistKit: configuration, agent loop, tools, memory, approvals and the chat API.",
   "license": "MIT",
+  "author": "CodeMode365 (https://github.com/CodeMode365)",
+  "homepage": "https://github.com/CodeMode365/assistkit/tree/main/packages/server#readme",
+  "bugs": "https://github.com/CodeMode365/assistkit/issues",
   "type": "module",
   "sideEffects": false,
   "keywords": [
@@ -96,7 +99,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/assistkit/assistkit.git",
+    "url": "git+https://github.com/CodeMode365/assistkit.git",
     "directory": "packages/server"
   }
 }

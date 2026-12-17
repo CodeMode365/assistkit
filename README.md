@@ -1,0 +1,53 @@
+# AssistKit
+
+An embeddable AI assistant SDK for Node.js and TypeScript. Configure a model provider, describe the
+assistant, register tools, and mount a ready-made HTTP API and browser chat widget. AssistKit handles
+provider communication, the agent loop, tool execution, conversation storage, streaming and the browser
+client.
+
+## Packages
+
+| Package | Description |
+| --- | --- |
+| [`@assistkit/core`](packages/core) | Shared types, provider interface, wire protocol and utilities. Runs in Node.js and browsers. |
+| [`@assistkit/server`](packages/server) | Server runtime: configuration, agent loop, tools, memory, approvals and the chat API. |
+| [`@assistkit/providers`](packages/providers) | Model adapters: OpenAI, Anthropic, Google Gemini, OpenRouter, Ollama and any OpenAI-compatible API. |
+| [`@assistkit/memory`](packages/memory) | PostgreSQL, SQLite, Redis and MongoDB conversation and memory stores. |
+| [`@assistkit/client`](packages/client) | Browser-safe client: HTTP and SSE streaming, anonymous sessions and a framework-free chat store. |
+| [`@assistkit/react`](packages/react) | React components and hooks: a drop-in chat widget, building blocks, hooks and theming. |
+
+```sh
+npm install @assistkit/server @assistkit/providers zod   # server
+npm install @assistkit/react                             # browser UI
+```
+
+Start with the [`@assistkit/server` README](packages/server/README.md). The design is described in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [examples/playground](examples/playground) is a runnable
+demo.
+
+## Development
+
+Requires Node.js 22.12+ and pnpm 9.
+
+```sh
+pnpm install
+pnpm build
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm check:packages   # publint + are-the-types-wrong for every package
+```
+
+### Releasing
+
+Versions and changelogs are managed with [Changesets](https://github.com/changesets/changesets):
+
+```sh
+pnpm changeset                                     # describe the change
+GITHUB_TOKEN=$(gh auth token) pnpm version-packages # bump versions, write CHANGELOG.md
+pnpm release                                       # build and publish to npm
+```
+
+## License
+
+[MIT](LICENSE) © 2026 CodeMode365

@@ -140,3 +140,13 @@ a failure) or a function `(request, callIndex) => response`. Options: `fallback`
 `embeddingDimensions` (default 16). `enqueue(...)` adds responses; `reset()` restores the original responses and clears the recorded
 requests.
 `deterministicEmbedding(text)` returns the same vector for the same text.
+
+## Links
+
+- Source: <https://github.com/CodeMode365/assistkit/tree/main/packages/core>
+- Issues: <https://github.com/CodeMode365/assistkit/issues>
+- Changelog: [CHANGELOG.md](https://github.com/CodeMode365/assistkit/blob/main/packages/core/CHANGELOG.md)
+
+## License
+
+[MIT](https://github.com/CodeMode365/assistkit/blob/main/packages/core/LICENSE) © 2026 CodeMode365

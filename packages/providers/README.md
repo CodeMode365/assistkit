@@ -117,3 +117,13 @@ registerProviderType("my-llm", (spec) => myProvider({ model: spec.model }));
 
 Built-in type names cannot be replaced. Passing a `ModelProvider` instance as `provider` needs no
 registration. See `@assistkit/core` for the interface.
+
+## Links
+
+- Source: <https://github.com/CodeMode365/assistkit/tree/main/packages/providers>
+- Issues: <https://github.com/CodeMode365/assistkit/issues>
+- Changelog: [CHANGELOG.md](https://github.com/CodeMode365/assistkit/blob/main/packages/providers/CHANGELOG.md)
+
+## License
+
+[MIT](https://github.com/CodeMode365/assistkit/blob/main/packages/providers/LICENSE) © 2026 CodeMode365

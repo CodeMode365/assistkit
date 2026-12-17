@@ -86,3 +86,13 @@ Actions: `send`, `stop` (keeps the partial answer), `retry`, `respondToApprovals
 | `persistKey` | `"assistkit:conversation:<endpoint>"` | Storage key |
 
 A remembered id that the server does not know, or that belongs to someone else, starts a new conversation.
+
+## Links
+
+- Source: <https://github.com/CodeMode365/assistkit/tree/main/packages/client>
+- Issues: <https://github.com/CodeMode365/assistkit/issues>
+- Changelog: [CHANGELOG.md](https://github.com/CodeMode365/assistkit/blob/main/packages/client/CHANGELOG.md)
+
+## License
+
+[MIT](https://github.com/CodeMode365/assistkit/blob/main/packages/client/LICENSE) © 2026 CodeMode365

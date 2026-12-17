@@ -118,3 +118,13 @@ ASSISTKIT_TEST_REDIS_URL=redis://127.0.0.1:56379 \
 ASSISTKIT_TEST_MONGODB_URL=mongodb://127.0.0.1:57017 pnpm test
 docker compose -f docker-compose.test.yml down
 ```
+
+## Links
+
+- Source: <https://github.com/CodeMode365/assistkit/tree/main/packages/memory>
+- Issues: <https://github.com/CodeMode365/assistkit/issues>
+- Changelog: [CHANGELOG.md](https://github.com/CodeMode365/assistkit/blob/main/packages/memory/CHANGELOG.md)
+
+## License
+
+[MIT](https://github.com/CodeMode365/assistkit/blob/main/packages/memory/LICENSE) © 2026 CodeMode365
