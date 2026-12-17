@@ -10,8 +10,8 @@ npm install @assistkit/react
 
 ## Quick start
 
-On the server, mount the handler from `@assistkit/server/http` at `/api/assistant` (see
-`docs/ARCHITECTURE.md`, section 6.2). In the app:
+On the server, mount the handler from `@assistkit/server/http` at `/api/assistant` (see "HTTP API" in
+the `@assistkit/server` README). In the app:
 
 ```tsx
 import { AssistantProvider, AssistantWidget } from "@assistkit/react";
