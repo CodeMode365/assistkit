@@ -9,7 +9,7 @@
   "scripts": {
     "build": "pnpm -r --workspace-concurrency=2 --filter \"./packages/**\" run build",
     "typecheck": "pnpm -r --workspace-concurrency=1 run typecheck",
-    "lint": "eslint .",
+    "lint": "node --max-old-space-size=4096 node_modules/eslint/bin/eslint.js .",
     "test": "vitest run",
     "test:watch": "vitest",
     "playground": "pnpm --filter assistkit-examples playground",

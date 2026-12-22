@@ -21,6 +21,9 @@ npm install @assistkit/server @assistkit/providers zod   # server
 npm install @assistkit/react                             # browser UI
 ```
 
+**Documentation:** <https://codemode365.github.io/assistkit/>: guides for beginners, live demos that run the real
+packages in your browser, and a searchable API index. The site's source is in [website/](website).
+
 Start with the [`@assistkit/server` README](packages/server/README.md). The design is described in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [examples/playground](examples/playground) is a runnable
 demo.
@@ -36,6 +39,7 @@ pnpm typecheck
 pnpm lint
 pnpm test
 pnpm check:packages   # publint + are-the-types-wrong for every package
+pnpm --filter assistkit-website dev   # the documentation site, at http://localhost:5173/assistkit/
 ```
 
 ### Releasing

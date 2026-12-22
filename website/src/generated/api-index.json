@@ -1,0 +1,2319 @@
+[
+ {
+  "name": "AfterToolCallHook",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "",
+  "detail": "= (context: ToolHookContext, record: ToolCallRecord) => void | Promise<void>"
+ },
+ {
+  "name": "ANONYMOUS_USER",
+  "entry": "@assistkit/server",
+  "kind": "constant",
+  "doc": "",
+  "detail": ": \"anonymous\""
+ },
+ {
+  "name": "AnyTool",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "Element type for heterogeneous tool lists.",
+  "detail": "= Tool<any, any, S, C>"
+ },
+ {
+  "name": "AppContext",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "Trusted application context produced by `context.resolve` on the server.",
+  "detail": "= { [x: string]: unknown; }"
+ },
+ {
+  "name": "ApprovalDecision",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "",
+  "detail": "= { readonly approved: boolean; readonly reason?: string | undefined; }"
+ },
+ {
+  "name": "ApprovalDecisionInput",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: toolCallId, approved, reason."
+ },
+ {
+  "name": "ApprovalHandler",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "Server-side approver, e.g.",
+  "detail": "= (request: ApprovalRequest) => ApprovalDecision | Promise<ApprovalDecision>"
+ },
+ {
+  "name": "ApprovalRequest",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: toolCallId, toolName, arguments, description, principal, scope, conversationId, runId."
+ },
+ {
+  "name": "ApprovalsConfig",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: handler, timeoutMs."
+ },
+ {
+  "name": "Assistant",
+  "entry": "@assistkit/server",
+  "kind": "class",
+  "doc": "",
+  "detail": ""
+ },
+ {
+  "name": "AssistantConfig",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: configVersion, name, description, provider, generation, instructions, behavior, tools, toolPolicy, services, and more."
+ },
+ {
+  "name": "assistantConfigSchema",
+  "entry": "@assistkit/server",
+  "kind": "constant",
+  "doc": "",
+  "detail": ": ZodObject<{ configVersion: ZodOptional<ZodLiteral<1>>; name: ZodString; description: ZodOptional<ZodString>; provider: ZodUnion<readonly [...]>; ... 17 more ..."
+ },
+ {
+  "name": "AssistantEvent",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "Events of `assistant.stream()`.",
+  "detail": "= { readonly type: \"run.started\"; readonly runId: string; readonly conversationId: string | undefined; } | { readonly type: \"step.started\"; readonly runId: str..."
+ },
+ {
+  "name": "AssistantEventListener",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "",
+  "detail": "= (event: TelemetryEvent) => void"
+ },
+ {
+  "name": "AssistantPlugin",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "A reusable integration: tools, prompt instructions, services and lifecycle hooks.",
+  "detail": "Fields: name, version, tools, instructions, services, hooks, setup, teardown."
+ },
+ {
+  "name": "AssistantState",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "",
+  "detail": "= \"created\" | \"initializing\" | \"ready\" | \"shutting_down\" | \"closed\""
+ },
+ {
+  "name": "AssistantStream",
+  "entry": "@assistkit/server",
+  "kind": "class",
+  "doc": "A running (or not yet started) assistant run.",
+  "detail": ""
+ },
+ {
+  "name": "BeforeToolCallHook",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "Returning `{ deny: reason }` blocks the call; the reason is shown to the model.",
+  "detail": "= (context: ToolHookContext) => void | { readonly deny: string; } | Promise<void | { readonly deny: string; }>"
+ },
+ {
+  "name": "BehaviorConfig",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: personality, tone, language, matchUserLanguage, responseStyle, responseFormat, maxResponseWords, communicationStyle, expertise, rules, and more."
+ },
+ {
+  "name": "ChatInput",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: message, conversationId, principal, clientContext, context, signal, output, generation, instructions, metadata, and more."
+ },
+ {
+  "name": "childLogger",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "",
+  "detail": "(logger: Logger, bindings: Record<string, unknown>): Logger"
+ },
+ {
+  "name": "composeSystemPrompt",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "",
+  "detail": "(input: InstructionInput, builder: InstructionBuilder | undefined): string"
+ },
+ {
+  "name": "configFromEnv",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "Reads `PREFIX_A__B_C=value` as `{ a: { bC: value } }`.",
+  "detail": "(env?: Readonly<Record<string, string | undefined>>, prefix?: string): Readonly<Record<string, unknown>>"
+ },
+ {
+  "name": "ConfigLayer",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "",
+  "detail": "= { readonly [x: string]: unknown; }"
+ },
+ {
+  "name": "ContextConfig",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: clientSchema, resolve, expose, render, maxChars."
+ },
+ {
+  "name": "ContextResolveArgs",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: principal, scope, clientContext, conversationId."
+ },
+ {
+  "name": "ConversationRecord",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: id, tenantId, userId, title, metadata, summary, pending, createdAt, updatedAt, lastSeq."
+ },
+ {
+  "name": "ConversationStore",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "Conversation persistence.",
+  "detail": "Fields: initialize, close, createConversation, getConversation, listConversations, updateConversation, deleteConversation, appendMessages, getMessages, clearMessages."
+ },
+ {
+  "name": "ConversationSummary",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: text, throughSeq."
+ },
+ {
+  "name": "createAssistant",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "Creates an assistant.",
+  "detail": "<S extends Services = Services, C extends AppContext = AppContext>(config: AssistantConfig<S, C>): Assistant<S, C>"
+ },
+ {
+  "name": "CreateConversationInput",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: id, title, metadata."
+ },
+ {
+  "name": "createInMemoryStore",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "",
+  "detail": "(options?: InMemoryStoreOptions | undefined): InMemoryStore"
+ },
+ {
+  "name": "createTool",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "Identity helper that infers argument and result types from the schema.",
+  "detail": "<P extends z.ZodType, R, S = Services, C = AppContext>(tool: Tool<P, R, S, C>): Tool<P, R, S, C>"
+ },
+ {
+  "name": "dataBlock",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "Wraps untrusted text in a tagged block.",
+  "detail": "(tag: string, content: string): string"
+ },
+ {
+  "name": "DEFAULT_LIMITS",
+  "entry": "@assistkit/server",
+  "kind": "constant",
+  "doc": "",
+  "detail": ": ResolvedLimits"
+ },
+ {
+  "name": "DEFAULT_TENANT",
+  "entry": "@assistkit/server",
+  "kind": "constant",
+  "doc": "",
+  "detail": ": \"default\""
+ },
+ {
+  "name": "defaultInstructionBuilder",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "",
+  "detail": "(input: InstructionInput): string"
+ },
+ {
+  "name": "defineConfig",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "Identity helper for typed configuration files.",
+  "detail": "<S extends Services = Services, C extends AppContext = AppContext>(config: AssistantConfig<S, C>): AssistantConfig<S, C>"
+ },
+ {
+  "name": "definePlugin",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "Declares a configurable plugin.",
+  "detail": "<O = void>(definition: PluginDefinition<O>): (options: O) => AssistantPlugin"
+ },
+ {
+  "name": "estimateTokens",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "Rough token estimate (~4 characters per token for English).",
+  "detail": "(text: string): number"
+ },
+ {
+  "name": "GenerationSettings",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: model, temperature, maxTokens, topP, stop, providerOptions."
+ },
+ {
+  "name": "GetMessagesOptions",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: limit, afterSeq."
+ },
+ {
+  "name": "Hooks",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: beforeRun, afterRun, beforeToolCall, afterToolCall, onError."
+ },
+ {
+  "name": "InMemoryStore",
+  "entry": "@assistkit/server",
+  "kind": "class",
+  "doc": "Bounded in-process store for conversations and long-term facts.",
+  "detail": ""
+ },
+ {
+  "name": "InMemoryStoreOptions",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: maxConversations, maxMessagesPerConversation, ttlMs, maxFactsPerScope, maxFactScopes, now."
+ },
+ {
+  "name": "InstructionBuilder",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "Custom builder.",
+  "detail": "= (input: InstructionInput, defaultBuilder: (input: InstructionInput) => string) => string"
+ },
+ {
+  "name": "InstructionInput",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: name, description, instructions, behavior, tools, facts, recalled, summary, appContext, pluginInstructions, and more."
+ },
+ {
+  "name": "interpolateEnv",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "Replaces `${VAR}` and `${VAR:-default}` in every string.",
+  "detail": "<T>(value: T, env?: Readonly<Record<string, string | undefined>>, path?: string): T"
+ },
+ {
+  "name": "isConversationStore",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "",
+  "detail": "(value: unknown): value is ConversationStore"
+ },
+ {
+  "name": "isMemoryStore",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "",
+  "detail": "(value: unknown): value is MemoryStore"
+ },
+ {
+  "name": "isSecretKey",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "",
+  "detail": "(key: string): boolean"
+ },
+ {
+  "name": "LimitsConfig",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: maxSteps, maxToolCalls, maxDurationMs, maxTokens, maxConcurrentTools, maxConcurrentRuns, maxInputChars, maxToolResultChars, toolTimeoutMs, maxDepth."
+ },
+ {
+  "name": "ListConversationsOptions",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: limit, cursor."
+ },
+ {
+  "name": "ListOptions",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: limit, cursor."
+ },
+ {
+  "name": "loadConfig",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "Builds a configuration from layers.",
+  "detail": "(options?: LoadConfigOptions): Promise<AssistantConfig<Services, AppContext>>"
+ },
+ {
+  "name": "LoadConfigOptions",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: files, defaults, env, envPrefix, overrides, cwd."
+ },
+ {
+  "name": "Logger",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "Logger contract.",
+  "detail": "Fields: debug, info, warn, error, child."
+ },
+ {
+  "name": "MemoryConfig",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: store, maxMessages, maxHistoryTokens, countTokens, longTerm, semantic, summarize."
+ },
+ {
+  "name": "MemoryFact",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: id, content, createdAt, metadata."
+ },
+ {
+  "name": "MemoryStore",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "Long-term, per-user memory (\"facts\").",
+  "detail": "Fields: initialize, close, addFact, listFacts, deleteFact, clearFacts."
+ },
+ {
+  "name": "mergeConfig",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "Deep merge for configuration layers: plain data objects merge recursively; arrays, functions, class instances, objects with function members (providers, stores, loggers, hook sets) and primitives from later layers rep...",
+  "detail": "<T extends ConfigLayer>(base: T, ...layers: readonly (Readonly<Record<string, unknown>> | undefined)[]): T"
+ },
+ {
+  "name": "ModelPricing",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: inputPerMillion, outputPerMillion."
+ },
+ {
+  "name": "NewMessage",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "A message before the store assigns `seq` (and optionally `id`/`createdAt`).",
+  "detail": "= Omit<StoredMessage, \"seq\" | \"id\" | \"createdAt\"> & { readonly id?: string | undefined; readonly createdAt?: string | undefined; }"
+ },
+ {
+  "name": "ObservabilityConfig",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: logContent, pricing, onEvent."
+ },
+ {
+  "name": "Page",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: items, nextCursor."
+ },
+ {
+  "name": "PendingRun",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "A run paused for human approval, persisted so any server instance can resume it.",
+  "detail": "Fields: runId, createdAt, expiresAt, step, toolCallsUsed, calls."
+ },
+ {
+  "name": "PendingToolCall",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: toolCallId, toolName, arguments, description."
+ },
+ {
+  "name": "PluginDefinition",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: name, version, options, create."
+ },
+ {
+  "name": "PluginSetupApi",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: assistantName, logger, registerTool, addInstructions, provideServices."
+ },
+ {
+  "name": "Principal",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "The identity of the caller, resolved by trusted server code (an `authenticate` hook or the application calling the assistant directly).",
+  "detail": "Fields: userId, tenantId, roles, permissions, attributes."
+ },
+ {
+  "name": "ProviderConfig",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "Connection and default generation settings for a provider adapter from `@assistkit/providers`.",
+  "detail": "Fields: type, model, apiKey, baseURL, headers, timeoutMs, retry, temperature, maxTokens, topP, and more."
+ },
+ {
+  "name": "REDACTED",
+  "entry": "@assistkit/server",
+  "kind": "constant",
+  "doc": "",
+  "detail": ": \"[REDACTED]\""
+ },
+ {
+  "name": "redactSecrets",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "Deep copy with secret-looking keys replaced.",
+  "detail": "(value: unknown, depth?: number, seen?: WeakSet<object>): unknown"
+ },
+ {
+  "name": "renderAppContext",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "Renders trusted app context for the model: selected keys, JSON, length-capped, in a data block.",
+  "detail": "(context: Readonly<Record<string, unknown>>, options: { expose?: readonly string[] | undefined; render?: ((context: Readonly<Record<string, unknown>>) => str..."
+ },
+ {
+  "name": "ResolvedLimits",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: maxSteps, maxToolCalls, maxDurationMs, maxTokens, maxConcurrentTools, maxConcurrentRuns, maxInputChars, maxToolResultChars, toolTimeoutMs, maxDepth."
+ },
+ {
+  "name": "resolveLimits",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "",
+  "detail": "(config: AssistantConfig<Services, AppContext>): ResolvedLimits"
+ },
+ {
+  "name": "ResponseFormatPreference",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "",
+  "detail": "= \"markdown\" | \"plain\""
+ },
+ {
+  "name": "ResponseStyle",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "",
+  "detail": "= \"concise\" | \"balanced\" | \"detailed\""
+ },
+ {
+  "name": "ResumeInput",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: conversationId, principal, decisions, clientContext, context, signal."
+ },
+ {
+  "name": "RunFinishReason",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "",
+  "detail": "= FinishReason | \"budget_exceeded\""
+ },
+ {
+  "name": "RunHookContext",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: runId, scope, principal, conversationId, message."
+ },
+ {
+  "name": "RunMessage",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: id, role, content, createdAt."
+ },
+ {
+  "name": "RunResult",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: runId, conversationId, status, content, output, message, toolCalls, pendingApprovals, usage, estimatedCostUsd, and more."
+ },
+ {
+  "name": "sameScope",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "",
+  "detail": "(a: Scope, b: Scope): boolean"
+ },
+ {
+  "name": "Scope",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "Storage partition.",
+  "detail": "Fields: tenantId, userId."
+ },
+ {
+  "name": "scopeOf",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "",
+  "detail": "(principal: Principal | undefined, defaultTenant?: string): Scope"
+ },
+ {
+  "name": "SECURITY_POLICY",
+  "entry": "@assistkit/server",
+  "kind": "constant",
+  "doc": "Appended to every system prompt, including custom builders' output.",
+  "detail": ": string"
+ },
+ {
+  "name": "SemanticMemory",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "Embedding-based recall over a user's past content.",
+  "detail": "Fields: remember, recall, forget."
+ },
+ {
+  "name": "SemanticMemoryHit",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: content, score, metadata."
+ },
+ {
+  "name": "Services",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "Services the host application exposes to tools (database clients, domain services, ...).",
+  "detail": "= { [x: string]: unknown; }"
+ },
+ {
+  "name": "ShutdownOptions",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: timeoutMs."
+ },
+ {
+  "name": "silentLogger",
+  "entry": "@assistkit/server",
+  "kind": "constant",
+  "doc": "",
+  "detail": ": Logger"
+ },
+ {
+  "name": "StoredMessage",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "A message as persisted.",
+  "detail": "Fields: id, seq, role, content, createdAt, toolCalls, toolCallId, toolName, isError, usage, and more."
+ },
+ {
+  "name": "StoredRole",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "",
+  "detail": "= \"tool\" | \"user\" | \"assistant\""
+ },
+ {
+  "name": "StreamingConfig",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: enabled, heartbeatMs."
+ },
+ {
+  "name": "SummarizationConfig",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: enabled, triggerMessages, keepRecentMessages, provider, instructions."
+ },
+ {
+  "name": "TelemetryEvent",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "Operational telemetry, emitted through `assistant.on()` and `observability.onEvent`.",
+  "detail": "= { readonly type: \"run.started\"; readonly runId: string; readonly conversationId: string | undefined; readonly scope: { tenantId: string; userId: string; }; }..."
+ },
+ {
+  "name": "TelemetryEventType",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "",
+  "detail": "= \"run.started\" | \"tool.started\" | \"tool.completed\" | \"approval.required\" | \"run.completed\" | \"run.failed\" | \"provider.request\" | \"provider.response\" | \"provid..."
+ },
+ {
+  "name": "Tool",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "A function the model may call.",
+  "detail": "Fields: name, description, parameters, output, permission, requires, authorize, timeoutMs, retry, idempotent, and more."
+ },
+ {
+  "name": "ToolAuthorizationContext",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: principal, scope, context, services, toolName, arguments."
+ },
+ {
+  "name": "ToolCallRecord",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: toolCallId, toolName, arguments, status, result, error, durationMs, attempts."
+ },
+ {
+  "name": "ToolCallStatus",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "",
+  "detail": "= \"error\" | \"success\" | \"denied\""
+ },
+ {
+  "name": "ToolContext",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: principal, scope, conversationId, runId, toolCallId, context, services, signal, logger, state, and more."
+ },
+ {
+  "name": "ToolHookContext",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: runId, scope, principal, conversationId, toolName, toolCallId, arguments."
+ },
+ {
+  "name": "ToolInfo",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: name, description, parameters, permission, sideEffects, source."
+ },
+ {
+  "name": "toolParametersSchema",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "Converts a tool's Zod parameters to the JSON Schema sent to model providers.",
+  "detail": "(schema: ZodType<unknown, unknown, $ZodTypeInternals<unknown, unknown>>): JsonSchema"
+ },
+ {
+  "name": "ToolPermission",
+  "entry": "@assistkit/server",
+  "kind": "type",
+  "doc": "- `auto`: runs when the model asks, subject to `requires` and `authorize`.",
+  "detail": "= \"auto\" | \"approval\" | \"disabled\""
+ },
+ {
+  "name": "ToolPolicyConfig",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: permissions, allowExecution, allowSideEffects."
+ },
+ {
+  "name": "UpdateConversationPatch",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: title, metadata, summary, pending."
+ },
+ {
+  "name": "validateAssistantConfig",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "Validates a full configuration.",
+  "detail": "(config: unknown): asserts config is AssistantConfig<Services, AppContext>"
+ },
+ {
+  "name": "AnonymousSessionOptions",
+  "entry": "@assistkit/server/http",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: tenantId, secret, ttlSeconds."
+ },
+ {
+  "name": "AssistantHandler",
+  "entry": "@assistkit/server/http",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: basePath, handles."
+ },
+ {
+  "name": "AssistantHandlerOptions",
+  "entry": "@assistkit/server/http",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: authenticate, anonymous, basePath, cors, rateLimit, maxBodyBytes, heartbeatMs, exposeApprovalArguments, toolEvents, logger."
+ },
+ {
+  "name": "AuthenticateInput",
+  "entry": "@assistkit/server/http",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: request, route."
+ },
+ {
+  "name": "CorsOptions",
+  "entry": "@assistkit/server/http",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: origin, credentials, allowHeaders, maxAgeSeconds."
+ },
+ {
+  "name": "createAssistantHandler",
+  "entry": "@assistkit/server/http",
+  "kind": "function",
+  "doc": "Creates the HTTP API of an assistant as a Web-standard `(Request) => Promise<Response>` handler.",
+  "detail": "(assistant: Assistant<Services, AppContext>, options: AssistantHandlerOptions): AssistantHandler"
+ },
+ {
+  "name": "IssuedSession",
+  "entry": "@assistkit/server/http",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: sessionId, token, expiresAt."
+ },
+ {
+  "name": "RateLimitDecision",
+  "entry": "@assistkit/server/http",
+  "kind": "type",
+  "doc": "`true`/`undefined` lets the request through; `false` or `{ retryAfterMs }` answers 429.",
+  "detail": "= boolean | void | { readonly retryAfterMs?: number | undefined; } | undefined"
+ },
+ {
+  "name": "RateLimitInput",
+  "entry": "@assistkit/server/http",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: request, route, principal."
+ },
+ {
+  "name": "RouteName",
+  "entry": "@assistkit/server/http",
+  "kind": "type",
+  "doc": "",
+  "detail": "= \"approvals\" | \"health\" | \"config\" | \"sessions\" | \"chat\" | \"chat.stream\" | \"conversations.list\" | \"conversations.get\" | \"conversations.delete\""
+ },
+ {
+  "name": "SessionTokenOptions",
+  "entry": "@assistkit/server/http",
+  "kind": "interface",
+  "doc": "Anonymous session tokens: `<sessionId>.<expiresAtSeconds>.<signature>`, where the signature is HMAC-SHA256 over `v1.<sessionId>.<expiresAtSeconds>`.",
+  "detail": "Fields: secret, ttlSeconds."
+ },
+ {
+  "name": "SessionTokens",
+  "entry": "@assistkit/server/http",
+  "kind": "class",
+  "doc": "",
+  "detail": ""
+ },
+ {
+  "name": "createNodeHandler",
+  "entry": "@assistkit/server/node",
+  "kind": "function",
+  "doc": "`createAssistantHandler` plus `toNodeHandler` in one call.",
+  "detail": "(assistant: Assistant<Services, AppContext>, options: AssistantHandlerOptions): NodeRequestHandler"
+ },
+ {
+  "name": "NodeBridgeOptions",
+  "entry": "@assistkit/server/node",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: logger."
+ },
+ {
+  "name": "NodeRequestHandler",
+  "entry": "@assistkit/server/node",
+  "kind": "type",
+  "doc": "",
+  "detail": "= (req: IncomingMessage, res: ServerResponse<IncomingMessage>, next?: ((error?: unknown) => void) | undefined) => void"
+ },
+ {
+  "name": "toNodeHandler",
+  "entry": "@assistkit/server/node",
+  "kind": "function",
+  "doc": "Adapts a Web handler to `(req, res, next?)`.",
+  "detail": "(handler: AssistantHandler, options?: NodeBridgeOptions): NodeRequestHandler"
+ },
+ {
+  "name": "ContractOptions",
+  "entry": "@assistkit/server/testing",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: trimsMessages."
+ },
+ {
+  "name": "ContractTestApi",
+  "entry": "@assistkit/server/testing",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: describe, it."
+ },
+ {
+  "name": "conversationStoreContract",
+  "entry": "@assistkit/server/testing",
+  "kind": "function",
+  "doc": "Verifies a ConversationStore implementation against the behaviour the runtime relies on.",
+  "detail": "(name: string, api: ContractTestApi, factory: StoreFactory<ConversationStore>, options?: ContractOptions): void"
+ },
+ {
+  "name": "memoryStoreContract",
+  "entry": "@assistkit/server/testing",
+  "kind": "function",
+  "doc": "Verifies a MemoryStore (long-term facts) implementation.",
+  "detail": "(name: string, api: ContractTestApi, factory: StoreFactory<MemoryStore>): void"
+ },
+ {
+  "name": "StoreFactory",
+  "entry": "@assistkit/server/testing",
+  "kind": "type",
+  "doc": "",
+  "detail": "= () => T | Promise<T>"
+ },
+ {
+  "name": "BUILTIN_PROVIDER_TYPES",
+  "entry": "@assistkit/providers",
+  "kind": "constant",
+  "doc": "",
+  "detail": ": readonly [\"openai\", \"anthropic\", \"gemini\", \"openrouter\", \"ollama\", \"openai-compatible\"]"
+ },
+ {
+  "name": "BuiltinProviderType",
+  "entry": "@assistkit/providers",
+  "kind": "type",
+  "doc": "",
+  "detail": "= \"openai\" | \"anthropic\" | \"gemini\" | \"openrouter\" | \"ollama\" | \"openai-compatible\""
+ },
+ {
+  "name": "createProvider",
+  "entry": "@assistkit/providers",
+  "kind": "function",
+  "doc": "Creates a provider from declarative settings.",
+  "detail": "(spec: ProviderSpec): Promise<ModelProvider>"
+ },
+ {
+  "name": "ProviderFactory",
+  "entry": "@assistkit/providers",
+  "kind": "type",
+  "doc": "",
+  "detail": "= (spec: ProviderSpec) => ModelProvider | Promise<ModelProvider>"
+ },
+ {
+  "name": "ProviderSpec",
+  "entry": "@assistkit/providers",
+  "kind": "interface",
+  "doc": "Declarative provider settings, as they appear in an assistant config file.",
+  "detail": "Fields: type, model."
+ },
+ {
+  "name": "registerProviderType",
+  "entry": "@assistkit/providers",
+  "kind": "function",
+  "doc": "Registers a custom provider type for config-driven setup (`provider: { type: \"my-llm\", ...",
+  "detail": "(type: string, factory: ProviderFactory): void"
+ },
+ {
+  "name": "unregisterProviderType",
+  "entry": "@assistkit/providers",
+  "kind": "function",
+  "doc": "",
+  "detail": "(type: string): boolean"
+ },
+ {
+  "name": "IoRedisLike",
+  "entry": "@assistkit/memory",
+  "kind": "interface",
+  "doc": "ioredis (`Redis` or `Cluster`): anything with `call(command, ...args)`.",
+  "detail": "Fields: call."
+ },
+ {
+  "name": "MongoCollectionLike",
+  "entry": "@assistkit/memory",
+  "kind": "interface",
+  "doc": "The part of a `mongodb` driver `Collection` the store uses.",
+  "detail": "Fields: insertOne, insertMany, findOne, find, findOneAndUpdate, deleteOne, deleteMany, createIndex."
+ },
+ {
+  "name": "MongoDatabaseLike",
+  "entry": "@assistkit/memory",
+  "kind": "interface",
+  "doc": "A `mongodb` driver `Db`.",
+  "detail": "Fields: collection."
+ },
+ {
+  "name": "mongoStore",
+  "entry": "@assistkit/memory",
+  "kind": "function",
+  "doc": "",
+  "detail": "(options: MongoStoreOptions): MongoStore"
+ },
+ {
+  "name": "MongoStore",
+  "entry": "@assistkit/memory",
+  "kind": "class",
+  "doc": "Conversation and long-term memory store on MongoDB.",
+  "detail": ""
+ },
+ {
+  "name": "MongoStoreOptions",
+  "entry": "@assistkit/memory",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: db, collectionPrefix, createIndexes, maxFactsPerScope."
+ },
+ {
+  "name": "NodeRedisLike",
+  "entry": "@assistkit/memory",
+  "kind": "interface",
+  "doc": "node-redis (`createClient()`): anything with `sendCommand(args)`.",
+  "detail": "Fields: sendCommand."
+ },
+ {
+  "name": "PostgresClient",
+  "entry": "@assistkit/memory",
+  "kind": "interface",
+  "doc": "The part of `pg.Pool` (or any compatible client, such as `@neondatabase/serverless`) the store uses.",
+  "detail": "Fields: query."
+ },
+ {
+  "name": "postgresSchema",
+  "entry": "@assistkit/memory",
+  "kind": "function",
+  "doc": "DDL for the PostgreSQL store.",
+  "detail": "(options?: { schema?: string | undefined; tablePrefix?: string | undefined; }): string"
+ },
+ {
+  "name": "postgresStore",
+  "entry": "@assistkit/memory",
+  "kind": "function",
+  "doc": "",
+  "detail": "(options: PostgresStoreOptions): PostgresStore"
+ },
+ {
+  "name": "PostgresStore",
+  "entry": "@assistkit/memory",
+  "kind": "class",
+  "doc": "Conversation and long-term memory store on PostgreSQL.",
+  "detail": ""
+ },
+ {
+  "name": "PostgresStoreOptions",
+  "entry": "@assistkit/memory",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: client, schema, tablePrefix, migrate, maxFactsPerScope, closeClient."
+ },
+ {
+  "name": "RedisClientLike",
+  "entry": "@assistkit/memory",
+  "kind": "type",
+  "doc": "",
+  "detail": "= IoRedisLike | NodeRedisLike"
+ },
+ {
+  "name": "redisStore",
+  "entry": "@assistkit/memory",
+  "kind": "function",
+  "doc": "",
+  "detail": "(options: RedisStoreOptions): RedisStore"
+ },
+ {
+  "name": "RedisStore",
+  "entry": "@assistkit/memory",
+  "kind": "class",
+  "doc": "Conversation and long-term memory store on Redis.",
+  "detail": ""
+ },
+ {
+  "name": "RedisStoreOptions",
+  "entry": "@assistkit/memory",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: client, keyPrefix, ttlSeconds, maxMessagesPerConversation, maxFactsPerScope."
+ },
+ {
+  "name": "SqliteDatabase",
+  "entry": "@assistkit/memory",
+  "kind": "interface",
+  "doc": "The synchronous API shared by `node:sqlite` (`DatabaseSync`) and `better-sqlite3`.",
+  "detail": "Fields: exec, prepare, close."
+ },
+ {
+  "name": "sqliteSchema",
+  "entry": "@assistkit/memory",
+  "kind": "function",
+  "doc": "",
+  "detail": "(options?: { tablePrefix?: string | undefined; }): string"
+ },
+ {
+  "name": "SqliteStatement",
+  "entry": "@assistkit/memory",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: run, get, all."
+ },
+ {
+  "name": "sqliteStore",
+  "entry": "@assistkit/memory",
+  "kind": "function",
+  "doc": "",
+  "detail": "(options: SqliteStoreOptions): SqliteStore"
+ },
+ {
+  "name": "SqliteStore",
+  "entry": "@assistkit/memory",
+  "kind": "class",
+  "doc": "Conversation and long-term memory store on SQLite, through `node:sqlite` or `better-sqlite3`.",
+  "detail": ""
+ },
+ {
+  "name": "SqliteStoreOptions",
+  "entry": "@assistkit/memory",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: database, tablePrefix, migrate, busyTimeoutMs, maxFactsPerScope, closeDatabase."
+ },
+ {
+  "name": "SqliteValue",
+  "entry": "@assistkit/memory",
+  "kind": "type",
+  "doc": "",
+  "detail": "= string | number | bigint | null"
+ },
+ {
+  "name": "AnonymousOptions",
+  "entry": "@assistkit/client",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: storage, storageKey."
+ },
+ {
+  "name": "ApprovalDecision",
+  "entry": "@assistkit/client",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: toolCallId, approved, reason."
+ },
+ {
+  "name": "AssistantClient",
+  "entry": "@assistkit/client",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: endpoint, getConfig, health, createSession, sendMessage, streamMessage, respondToApprovals, streamApprovals, conversations."
+ },
+ {
+  "name": "AssistantClientOptions",
+  "entry": "@assistkit/client",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: endpoint, headers, credentials, fetch, anonymous."
+ },
+ {
+  "name": "ChatError",
+  "entry": "@assistkit/client",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: code, message, retryable."
+ },
+ {
+  "name": "ChatMessage",
+  "entry": "@assistkit/client",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: id, role, content, createdAt, status."
+ },
+ {
+  "name": "ChatState",
+  "entry": "@assistkit/client",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: status, conversationId, messages, pendingApprovals, tools, error, loading."
+ },
+ {
+  "name": "ChatStatus",
+  "entry": "@assistkit/client",
+  "kind": "type",
+  "doc": "",
+  "detail": "= \"error\" | \"streaming\" | \"idle\" | \"submitting\" | \"awaiting_approval\""
+ },
+ {
+  "name": "ChatStore",
+  "entry": "@assistkit/client",
+  "kind": "interface",
+  "doc": "Every member is a plain function that can be passed around without binding.",
+  "detail": "Fields: getState, subscribe, send, stop, retry, respondToApprovals, load, restore, startNew, clearError, and more."
+ },
+ {
+  "name": "ChatStoreOptions",
+  "entry": "@assistkit/client",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: stream, context, conversationId, persist, persistKey."
+ },
+ {
+  "name": "createAssistantClient",
+  "entry": "@assistkit/client",
+  "kind": "function",
+  "doc": "Creates a browser-safe client for an assistant served by `@assistkit/server/http`.",
+  "detail": "(options: AssistantClientOptions): AssistantClient"
+ },
+ {
+  "name": "createChatStore",
+  "entry": "@assistkit/client",
+  "kind": "function",
+  "doc": "Framework-free chat state for one conversation, shared by the React and custom-element UIs.",
+  "detail": "(client: AssistantClient, options?: ChatStoreOptions): ChatStore"
+ },
+ {
+  "name": "defaultStorage",
+  "entry": "@assistkit/client",
+  "kind": "function",
+  "doc": "`localStorage` if it exists and works (it throws in some private modes), otherwise memory.",
+  "detail": "(): StorageLike"
+ },
+ {
+  "name": "HeadersSource",
+  "entry": "@assistkit/client",
+  "kind": "type",
+  "doc": "",
+  "detail": "= HeadersInit | (() => HeadersInit | Promise<HeadersInit>)"
+ },
+ {
+  "name": "RequestOptions",
+  "entry": "@assistkit/client",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: signal."
+ },
+ {
+  "name": "StorageLike",
+  "entry": "@assistkit/client",
+  "kind": "interface",
+  "doc": "The subset of the Web Storage API the client uses (`localStorage`, `sessionStorage`, or your own).",
+  "detail": "Fields: getItem, setItem, removeItem."
+ },
+ {
+  "name": "ToolActivity",
+  "entry": "@assistkit/client",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: toolCallId, toolName, status."
+ },
+ {
+  "name": "ApprovalPrompt",
+  "entry": "@assistkit/react",
+  "kind": "component",
+  "doc": "Shows actions waiting for the user's decision.",
+  "detail": "({ approvals, className }: ApprovalPromptProps): ReactNode"
+ },
+ {
+  "name": "ApprovalPromptProps",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: approvals, className."
+ },
+ {
+  "name": "AssistantComponents",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "Replace any building block by passing your own component.",
+  "detail": "Fields: MessageBubble, TypingIndicator, ChatInput, SuggestedQuestions, ApprovalPrompt, ErrorNotice, Header."
+ },
+ {
+  "name": "AssistantContextValue",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: client, store, config, configError, ui, labels."
+ },
+ {
+  "name": "AssistantLabels",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "Every user-visible string, for translation.",
+  "detail": "Fields: openChat, closeChat, newConversation, messageInput, placeholder, send, stop, typing, usingTool, approvalTitle, and more."
+ },
+ {
+  "name": "AssistantProvider",
+  "entry": "@assistkit/react",
+  "kind": "component",
+  "doc": "Provides an assistant client, chat state and configuration to the components and hooks below it.",
+  "detail": "(props: AssistantProviderProps): ReactNode"
+ },
+ {
+  "name": "AssistantProviderProps",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: endpoint, client, headers, credentials, fetch, anonymous, ui, labels, context, stream, and more."
+ },
+ {
+  "name": "AssistantStatus",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: status, isBusy, isStreaming, isAwaitingApproval, error, ready, configError."
+ },
+ {
+  "name": "AssistantWidget",
+  "entry": "@assistkit/react",
+  "kind": "component",
+  "doc": "A launcher button that opens a floating chat window.",
+  "detail": "({ className, components, defaultOpen, open, onOpenChange }: AssistantWidgetProps): ReactNode"
+ },
+ {
+  "name": "AssistantWidgetProps",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: className, components, defaultOpen, open, onOpenChange."
+ },
+ {
+  "name": "AssistantWindow",
+  "entry": "@assistkit/react",
+  "kind": "component",
+  "doc": "The full chat panel.",
+  "detail": "({ className, components, onClose, autoFocus, floating, id }: AssistantWindowProps): ReactNode"
+ },
+ {
+  "name": "AssistantWindowProps",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: className, components, onClose, autoFocus, floating, id."
+ },
+ {
+  "name": "ChatInput",
+  "entry": "@assistkit/react",
+  "kind": "component",
+  "doc": "A growing text box.",
+  "detail": "({ className, placeholder, maxLength, autoFocus }: ChatInputProps): ReactNode"
+ },
+ {
+  "name": "ChatInputProps",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: className, placeholder, maxLength, autoFocus."
+ },
+ {
+  "name": "ChatMessages",
+  "entry": "@assistkit/react",
+  "kind": "component",
+  "doc": "The scrolling message list, with the welcome message and suggestions on an empty conversation.",
+  "detail": "({ className, components }: ChatMessagesProps): ReactNode"
+ },
+ {
+  "name": "ChatMessagesProps",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: className, components."
+ },
+ {
+  "name": "DEFAULT_LABELS",
+  "entry": "@assistkit/react",
+  "kind": "constant",
+  "doc": "",
+  "detail": ": AssistantLabels"
+ },
+ {
+  "name": "ErrorNotice",
+  "entry": "@assistkit/react",
+  "kind": "component",
+  "doc": "The last error, with retry and dismiss actions.",
+  "detail": "({ error, className }: ErrorNoticeProps): ReactNode"
+ },
+ {
+  "name": "ErrorNoticeProps",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: error, className."
+ },
+ {
+  "name": "Header",
+  "entry": "@assistkit/react",
+  "kind": "component",
+  "doc": "Title, subtitle, logo, a \"new conversation\" button and an optional close button.",
+  "detail": "({ className, onClose, titleId }: HeaderProps): ReactNode"
+ },
+ {
+  "name": "HeaderProps",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: className, onClose, titleId."
+ },
+ {
+  "name": "Markdown",
+  "entry": "@assistkit/react",
+  "kind": "component",
+  "doc": "Safe Markdown for model output.",
+  "detail": "({ children, className }: MarkdownProps): ReactNode"
+ },
+ {
+  "name": "MarkdownProps",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: children, className."
+ },
+ {
+  "name": "MessageBubble",
+  "entry": "@assistkit/react",
+  "kind": "component",
+  "doc": "One message.",
+  "detail": "({ message, className, showTimestamp }: MessageBubbleProps): ReactNode"
+ },
+ {
+  "name": "MessageBubbleProps",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: message, className, showTimestamp."
+ },
+ {
+  "name": "renderMarkdown",
+  "entry": "@assistkit/react",
+  "kind": "function",
+  "doc": "",
+  "detail": "(source: string, keyPrefix?: string): ReactNode[]"
+ },
+ {
+  "name": "safeHref",
+  "entry": "@assistkit/react",
+  "kind": "function",
+  "doc": "Returns the URL if it is an absolute http, https or mailto URL; otherwise undefined.",
+  "detail": "(url: string): string | undefined"
+ },
+ {
+  "name": "StreamingResponse",
+  "entry": "@assistkit/react",
+  "kind": "component",
+  "doc": "Assistant text rendered as safe Markdown, with a caret while it streams.",
+  "detail": "({ content, streaming, className }: StreamingResponseProps): ReactNode"
+ },
+ {
+  "name": "StreamingResponseProps",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: content, streaming, className."
+ },
+ {
+  "name": "SuggestedQuestions",
+  "entry": "@assistkit/react",
+  "kind": "component",
+  "doc": "Buttons that send a prepared question.",
+  "detail": "({ questions, className }: SuggestedQuestionsProps): ReactNode"
+ },
+ {
+  "name": "SuggestedQuestionsProps",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: questions, className."
+ },
+ {
+  "name": "ThemeRoot",
+  "entry": "@assistkit/react",
+  "kind": "component",
+  "doc": "Applies theme attributes and variables once.",
+  "detail": "({ className, children, extra }: ThemeRootProps): ReactNode"
+ },
+ {
+  "name": "ThemeRootProps",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: className, children, extra."
+ },
+ {
+  "name": "themeStyle",
+  "entry": "@assistkit/react",
+  "kind": "function",
+  "doc": "CSS custom properties for a UI config.",
+  "detail": "(ui: UiConfig, dark: boolean): CSSProperties & Record<string, string>"
+ },
+ {
+  "name": "TypingIndicator",
+  "entry": "@assistkit/react",
+  "kind": "component",
+  "doc": "Three animated dots with an accessible label.",
+  "detail": "({ className, label }: TypingIndicatorProps): ReactNode"
+ },
+ {
+  "name": "TypingIndicatorProps",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: className, label."
+ },
+ {
+  "name": "useAssistant",
+  "entry": "@assistkit/react",
+  "kind": "function",
+  "doc": "The provider's client, chat store, configuration and labels.",
+  "detail": "(): AssistantContextValue"
+ },
+ {
+  "name": "useAssistantStatus",
+  "entry": "@assistkit/react",
+  "kind": "function",
+  "doc": "A compact view of what the assistant is doing, for badges and indicators.",
+  "detail": "(): AssistantStatus"
+ },
+ {
+  "name": "useChat",
+  "entry": "@assistkit/react",
+  "kind": "function",
+  "doc": "Chat state and actions of the current conversation.",
+  "detail": "(): UseChatResult"
+ },
+ {
+  "name": "UseChatResult",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: isBusy, send, stop, retry, respondToApprovals, startNew, clearError, status, conversationId, messages, and more."
+ },
+ {
+  "name": "useConversation",
+  "entry": "@assistkit/react",
+  "kind": "function",
+  "doc": "The current conversation: its id, messages, and switching between conversations.",
+  "detail": "(): UseConversationResult"
+ },
+ {
+  "name": "UseConversationResult",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: conversationId, messages, pendingApprovals, loading, load, startNew."
+ },
+ {
+  "name": "useConversations",
+  "entry": "@assistkit/react",
+  "kind": "function",
+  "doc": "The signed-in user's saved conversations, newest first.",
+  "detail": "(options?: { readonly limit?: number | undefined; }): UseConversationsResult"
+ },
+ {
+  "name": "UseConversationsResult",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: conversations, loading, error, hasMore, refresh, loadMore, remove."
+ },
+ {
+  "name": "usePrefersDark",
+  "entry": "@assistkit/react",
+  "kind": "function",
+  "doc": "Follows the operating system's colour scheme.",
+  "detail": "(): boolean"
+ },
+ {
+  "name": "abortReason",
+  "entry": "@assistkit/core",
+  "kind": "function",
+  "doc": "Normalises an AbortSignal's reason into an AssistantError.",
+  "detail": "(signal: AbortSignal): Error"
+ },
+ {
+  "name": "addUsage",
+  "entry": "@assistkit/core",
+  "kind": "function",
+  "doc": "",
+  "detail": "(a: TokenUsage | undefined, b: TokenUsage | undefined): TokenUsage | undefined"
+ },
+ {
+  "name": "anySignal",
+  "entry": "@assistkit/core",
+  "kind": "function",
+  "doc": "Combines signals; `undefined` entries are ignored.",
+  "detail": "(...signals: (AbortSignal | undefined)[]): AbortSignal | undefined"
+ },
+ {
+  "name": "ApprovalDecisionBody",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: decisions, context."
+ },
+ {
+  "name": "ApprovalRequestDTO",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: toolCallId, toolName, description, arguments."
+ },
+ {
+  "name": "AssistantConfigurationError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code CONFIGURATION_ERROR, HTTP 500."
+ },
+ {
+  "name": "AssistantError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": ""
+ },
+ {
+  "name": "AssistantErrorOptions",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: code, cause, details, retryable, status, expose."
+ },
+ {
+  "name": "AssistantMessage",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: role, content, toolCalls, providerMetadata."
+ },
+ {
+  "name": "AuthenticationError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code UNAUTHORIZED, HTTP 401."
+ },
+ {
+  "name": "BudgetExceededError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code BUDGET_EXCEEDED, HTTP 429."
+ },
+ {
+  "name": "BudgetKind",
+  "entry": "@assistkit/core",
+  "kind": "type",
+  "doc": "",
+  "detail": "= \"toolCalls\" | \"steps\" | \"tokens\" | \"duration\" | \"depth\" | \"concurrency\""
+ },
+ {
+  "name": "ChatRequestBody",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: message, conversationId, context."
+ },
+ {
+  "name": "ChatResponseBody",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: runId, conversationId, status, message, finishReason, usage, pendingApprovals."
+ },
+ {
+  "name": "computeBackoff",
+  "entry": "@assistkit/core",
+  "kind": "function",
+  "doc": "",
+  "detail": "(attempt: number, policy: RetryPolicy, random?: () => number): number"
+ },
+ {
+  "name": "ConflictError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code CONFLICT, HTTP 409."
+ },
+ {
+  "name": "ContextLimitError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code CONTEXT_LIMIT, HTTP 413."
+ },
+ {
+  "name": "ConversationDTO",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: id, title, createdAt, updatedAt, metadata."
+ },
+ {
+  "name": "ConversationListDTO",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: conversations, nextCursor."
+ },
+ {
+  "name": "ConversationWithMessagesDTO",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: messages, pendingApprovals, id, title, createdAt, updatedAt, metadata."
+ },
+ {
+  "name": "createId",
+  "entry": "@assistkit/core",
+  "kind": "function",
+  "doc": "Random identifiers.",
+  "detail": "(prefix?: string | undefined): string"
+ },
+ {
+  "name": "deadlineSignal",
+  "entry": "@assistkit/core",
+  "kind": "function",
+  "doc": "A signal that aborts after `ms` with the given error.",
+  "detail": "(ms: number, makeError: () => Error): { signal: AbortSignal; clear: () => void; }"
+ },
+ {
+  "name": "DEFAULT_CAPABILITIES",
+  "entry": "@assistkit/core",
+  "kind": "constant",
+  "doc": "",
+  "detail": ": ProviderCapabilities"
+ },
+ {
+  "name": "DEFAULT_RETRY_POLICY",
+  "entry": "@assistkit/core",
+  "kind": "constant",
+  "doc": "",
+  "detail": ": RetryPolicy"
+ },
+ {
+  "name": "EmbedRequest",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: input, model, dimensions, signal."
+ },
+ {
+  "name": "EmbedResponse",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: embeddings, model, usage."
+ },
+ {
+  "name": "encodeSSE",
+  "entry": "@assistkit/core",
+  "kind": "function",
+  "doc": "",
+  "detail": "(message: SSEMessage): string"
+ },
+ {
+  "name": "encodeSSEComment",
+  "entry": "@assistkit/core",
+  "kind": "function",
+  "doc": "A comment line; ignored by parsers, keeps intermediaries from closing idle connections.",
+  "detail": "(text?: string): string"
+ },
+ {
+  "name": "ErrorBody",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: error."
+ },
+ {
+  "name": "ErrorCode",
+  "entry": "@assistkit/core",
+  "kind": "type",
+  "doc": "",
+  "detail": "= \"CONFIGURATION_ERROR\" | \"VALIDATION_ERROR\" | \"PROVIDER_ERROR\" | \"PROVIDER_AUTH_ERROR\" | \"RATE_LIMITED\" | \"CONTEXT_LIMIT\" | \"NETWORK_ERROR\" | \"TOOL_EXECUTION_..."
+ },
+ {
+  "name": "ExecutionTimeoutError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code EXECUTION_TIMEOUT, HTTP 504."
+ },
+ {
+  "name": "FinishReason",
+  "entry": "@assistkit/core",
+  "kind": "type",
+  "doc": "",
+  "detail": "= \"error\" | \"stop\" | \"length\" | \"tool_calls\" | \"content_filter\" | \"other\""
+ },
+ {
+  "name": "ForbiddenError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code FORBIDDEN, HTTP 403."
+ },
+ {
+  "name": "HealthResponseBody",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: status, ready."
+ },
+ {
+  "name": "isAbortError",
+  "entry": "@assistkit/core",
+  "kind": "function",
+  "doc": "",
+  "detail": "(value: unknown): boolean"
+ },
+ {
+  "name": "isAssistantError",
+  "entry": "@assistkit/core",
+  "kind": "function",
+  "doc": "",
+  "detail": "(value: unknown): value is AssistantError"
+ },
+ {
+  "name": "isModelProvider",
+  "entry": "@assistkit/core",
+  "kind": "function",
+  "doc": "",
+  "detail": "(value: unknown): value is ModelProvider"
+ },
+ {
+  "name": "isSafeId",
+  "entry": "@assistkit/core",
+  "kind": "function",
+  "doc": "Ids supplied by callers are restricted to a conservative charset before reaching storage keys.",
+  "detail": "(value: unknown): value is string"
+ },
+ {
+  "name": "isStreamEvent",
+  "entry": "@assistkit/core",
+  "kind": "function",
+  "doc": "Structural check for events received over the network.",
+  "detail": "(value: unknown): value is StreamEvent"
+ },
+ {
+  "name": "JsonSchema",
+  "entry": "@assistkit/core",
+  "kind": "type",
+  "doc": "A JSON Schema object (draft 2020-12 or draft-07 subset understood by model providers).",
+  "detail": "= { readonly [key: string]: unknown; }"
+ },
+ {
+  "name": "KnowledgeRetrievalError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code KNOWLEDGE_RETRIEVAL_ERROR, HTTP 500."
+ },
+ {
+  "name": "MemoryStorageError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code MEMORY_STORAGE_ERROR, HTTP 500."
+ },
+ {
+  "name": "Message",
+  "entry": "@assistkit/core",
+  "kind": "type",
+  "doc": "",
+  "detail": "= SystemMessage | UserMessage | AssistantMessage | ToolMessage"
+ },
+ {
+  "name": "MessageDTO",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: id, role, content, createdAt."
+ },
+ {
+  "name": "MessageRole",
+  "entry": "@assistkit/core",
+  "kind": "type",
+  "doc": "",
+  "detail": "= \"tool\" | \"user\" | \"assistant\" | \"system\""
+ },
+ {
+  "name": "ModelProvider",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "The contract every model adapter implements.",
+  "detail": "Fields: name, model, capabilities, generate, stream, embed."
+ },
+ {
+  "name": "ModelRequest",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: messages, model, tools, toolChoice, temperature, maxTokens, topP, stop, responseFormat, providerOptions, and more."
+ },
+ {
+  "name": "ModelResponse",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: content, toolCalls, finishReason, usage, model, id, providerMetadata."
+ },
+ {
+  "name": "ModelStreamEvent",
+  "entry": "@assistkit/core",
+  "kind": "type",
+  "doc": "",
+  "detail": "= { readonly type: \"text-delta\"; readonly delta: string; } | { readonly type: \"tool-call\"; readonly toolCall: ToolCall; } | { readonly type: \"finish\"; readonly..."
+ },
+ {
+  "name": "NetworkError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code NETWORK_ERROR, HTTP 502."
+ },
+ {
+  "name": "NO_RETRY",
+  "entry": "@assistkit/core",
+  "kind": "constant",
+  "doc": "",
+  "detail": ": RetryPolicy"
+ },
+ {
+  "name": "NotFoundError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code NOT_FOUND, HTTP 404."
+ },
+ {
+  "name": "OperationAbortedError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code ABORTED, HTTP 499."
+ },
+ {
+  "name": "OutputValidationError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code OUTPUT_VALIDATION_ERROR, HTTP 502."
+ },
+ {
+  "name": "OverloadedError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code OVERLOADED, HTTP 503."
+ },
+ {
+  "name": "PayloadTooLargeError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code PAYLOAD_TOO_LARGE, HTTP 413."
+ },
+ {
+  "name": "PROTOCOL_VERSION",
+  "entry": "@assistkit/core",
+  "kind": "constant",
+  "doc": "",
+  "detail": ": 1"
+ },
+ {
+  "name": "ProviderAuthenticationError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code PROVIDER_AUTH_ERROR, HTTP 502."
+ },
+ {
+  "name": "ProviderCapabilities",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: streaming, tools, parallelToolCalls, jsonMode, jsonSchema, temperature, topP, stop, systemMessages, embeddings, and more."
+ },
+ {
+  "name": "ProviderError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code PROVIDER_ERROR, HTTP 502."
+ },
+ {
+  "name": "ProviderErrorOptions",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: provider, statusCode, requestId, code, cause, details, retryable, status, expose."
+ },
+ {
+  "name": "PublicAssistantConfig",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: protocolVersion, name, description, streaming, ui, features."
+ },
+ {
+  "name": "raceAbort",
+  "entry": "@assistkit/core",
+  "kind": "function",
+  "doc": "Resolves `promise` or rejects as soon as `signal` aborts.",
+  "detail": "<T>(promise: Promise<T>, signal: AbortSignal | undefined): Promise<T>"
+ },
+ {
+  "name": "RateLimitError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code RATE_LIMITED, HTTP 429."
+ },
+ {
+  "name": "readLines",
+  "entry": "@assistkit/core",
+  "kind": "function",
+  "doc": "Reads newline-delimited JSON text lines from a byte stream (used by some providers).",
+  "detail": "(stream: ReadableStream<Uint8Array<ArrayBufferLike>>, signal?: AbortSignal | undefined): AsyncGenerator<string, any, any>"
+ },
+ {
+  "name": "readSSE",
+  "entry": "@assistkit/core",
+  "kind": "function",
+  "doc": "Reads a byte stream as SSE messages.",
+  "detail": "(stream: ReadableStream<Uint8Array<ArrayBufferLike>>, signal?: AbortSignal | undefined): AsyncGenerator<SSEMessage, any, any>"
+ },
+ {
+  "name": "ResponseFormat",
+  "entry": "@assistkit/core",
+  "kind": "type",
+  "doc": "",
+  "detail": "= { readonly type: \"text\"; } | { readonly type: \"json\"; readonly schema?: JsonSchema | undefined; readonly name?: string | undefined; }"
+ },
+ {
+  "name": "RetryAttemptInfo",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: attempt, delayMs, error."
+ },
+ {
+  "name": "RetryOptions",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: policy, signal, shouldRetry, onRetry, random."
+ },
+ {
+  "name": "RetryPolicy",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: maxAttempts, initialDelayMs, maxDelayMs, backoffMultiplier, jitter."
+ },
+ {
+  "name": "RunStatus",
+  "entry": "@assistkit/core",
+  "kind": "type",
+  "doc": "",
+  "detail": "= \"awaiting_approval\" | \"completed\""
+ },
+ {
+  "name": "SafeError",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: code, message, status, retryable."
+ },
+ {
+  "name": "SESSION_HEADER",
+  "entry": "@assistkit/core",
+  "kind": "constant",
+  "doc": "Request header that carries an anonymous session token issued by `POST /sessions`.",
+  "detail": ": \"x-assistkit-session\""
+ },
+ {
+  "name": "SessionResponseBody",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: token, expiresAt."
+ },
+ {
+  "name": "ShuttingDownError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code SHUTTING_DOWN, HTTP 503."
+ },
+ {
+  "name": "sleep",
+  "entry": "@assistkit/core",
+  "kind": "function",
+  "doc": "",
+  "detail": "(ms: number, signal?: AbortSignal | undefined): Promise<void>"
+ },
+ {
+  "name": "SSEMessage",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: event, data, id, retry."
+ },
+ {
+  "name": "SSEParser",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "Incremental parser.",
+  "detail": ""
+ },
+ {
+  "name": "StreamEvent",
+  "entry": "@assistkit/core",
+  "kind": "type",
+  "doc": "Events of `POST /chat/stream`.",
+  "detail": "= { readonly type: \"run.started\"; readonly runId: string; readonly conversationId?: string | undefined; } | { readonly type: \"text.delta\"; readonly delta: stri..."
+ },
+ {
+  "name": "StreamEventType",
+  "entry": "@assistkit/core",
+  "kind": "type",
+  "doc": "",
+  "detail": "= \"error\" | \"run.started\" | \"text.delta\" | \"tool.started\" | \"tool.completed\" | \"approval.required\" | \"run.completed\""
+ },
+ {
+  "name": "SystemMessage",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: role, content."
+ },
+ {
+  "name": "ThemeMode",
+  "entry": "@assistkit/core",
+  "kind": "type",
+  "doc": "",
+  "detail": "= \"auto\" | \"light\" | \"dark\""
+ },
+ {
+  "name": "throwIfAborted",
+  "entry": "@assistkit/core",
+  "kind": "function",
+  "doc": "",
+  "detail": "(signal: AbortSignal | undefined): void"
+ },
+ {
+  "name": "TokenUsage",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: inputTokens, outputTokens, totalTokens."
+ },
+ {
+  "name": "ToolCall",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "A tool invocation requested by the model.",
+  "detail": "Fields: id, name, arguments, providerMetadata."
+ },
+ {
+  "name": "ToolChoice",
+  "entry": "@assistkit/core",
+  "kind": "type",
+  "doc": "",
+  "detail": "= \"auto\" | \"none\" | \"required\" | { readonly name: string; }"
+ },
+ {
+  "name": "ToolDefinition",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: name, description, parameters."
+ },
+ {
+  "name": "ToolExecutionError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code TOOL_EXECUTION_ERROR, HTTP 500."
+ },
+ {
+  "name": "ToolMessage",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: role, toolCallId, toolName, content, isError."
+ },
+ {
+  "name": "ToolPermissionError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "",
+  "detail": "Error with code TOOL_PERMISSION_DENIED, HTTP 403."
+ },
+ {
+  "name": "ToolStatus",
+  "entry": "@assistkit/core",
+  "kind": "type",
+  "doc": "",
+  "detail": "= \"error\" | \"success\" | \"denied\""
+ },
+ {
+  "name": "ToolUserError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "Thrown by tool code when the message is meant for the model and the end user (for example \"Order 123 was not found\").",
+  "detail": "Error with code TOOL_EXECUTION_ERROR, HTTP 400."
+ },
+ {
+  "name": "toSafeError",
+  "entry": "@assistkit/core",
+  "kind": "function",
+  "doc": "Converts any thrown value into a shape that is safe to send to an untrusted client.",
+  "detail": "(error: unknown): SafeError"
+ },
+ {
+  "name": "UiColors",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: primary, primaryText, background, surface, text, mutedText, border, userBubble, userBubbleText, assistantBubble, and more."
+ },
+ {
+  "name": "UiConfig",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "Presentation settings.",
+  "detail": "Fields: title, subtitle, theme, colors, darkColors, fontFamily, fontSize, radius, position, width, and more."
+ },
+ {
+  "name": "UserMessage",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: role, content."
+ },
+ {
+  "name": "ValidationError",
+  "entry": "@assistkit/core",
+  "kind": "class",
+  "doc": "Invalid input from a caller (request body, tool arguments, client context).",
+  "detail": "Error with code VALIDATION_ERROR, HTTP 400."
+ },
+ {
+  "name": "ValidationIssue",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: path, message."
+ },
+ {
+  "name": "WidgetPosition",
+  "entry": "@assistkit/core",
+  "kind": "type",
+  "doc": "",
+  "detail": "= \"bottom-right\" | \"bottom-left\" | \"top-right\" | \"top-left\""
+ },
+ {
+  "name": "WireMessageRole",
+  "entry": "@assistkit/core",
+  "kind": "type",
+  "doc": "",
+  "detail": "= \"user\" | \"assistant\""
+ },
+ {
+  "name": "withRetry",
+  "entry": "@assistkit/core",
+  "kind": "function",
+  "doc": "Runs `operation` with exponential backoff.",
+  "detail": "<T>(operation: (attempt: number) => Promise<T>, options?: RetryOptions): Promise<T>"
+ },
+ {
+  "name": "createMockProvider",
+  "entry": "@assistkit/core/testing",
+  "kind": "function",
+  "doc": "",
+  "detail": "(options?: MockProviderOptions): MockProvider"
+ },
+ {
+  "name": "deterministicEmbedding",
+  "entry": "@assistkit/core/testing",
+  "kind": "function",
+  "doc": "Deterministic embedding: hashes character trigrams into a fixed-size, L2-normalised vector, so texts sharing words are closer than unrelated texts.",
+  "detail": "(text: string, dimensions?: number): number[]"
+ },
+ {
+  "name": "MockProvider",
+  "entry": "@assistkit/core/testing",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: requests, embedRequests, enqueue, reset, name, model, capabilities, generate, stream, embed."
+ },
+ {
+  "name": "MockProviderOptions",
+  "entry": "@assistkit/core/testing",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: responses, fallback, model, capabilities, chunkSize, chunkDelayMs, embeddingDimensions."
+ },
+ {
+  "name": "MockResponder",
+  "entry": "@assistkit/core/testing",
+  "kind": "type",
+  "doc": "",
+  "detail": "= MockTurn | ((request: ModelRequest, callIndex: number) => MockTurn | Promise<MockTurn>)"
+ },
+ {
+  "name": "MockToolCall",
+  "entry": "@assistkit/core/testing",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: name, arguments, id."
+ },
+ {
+  "name": "MockTurn",
+  "entry": "@assistkit/core/testing",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: content, toolCalls, finishReason, usage, error."
+ }
+]

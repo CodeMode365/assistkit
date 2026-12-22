@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <!--app-head-->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      // Apply the saved or system theme before the first paint.
+      (function () {
+        var theme;
+        try { theme = localStorage.getItem("assistkit-docs:theme"); } catch (error) { theme = null; }
+        if (theme !== "light" && theme !== "dark") theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"><!--app-html--></div>
+    <noscript><p class="noscript">The live demos need JavaScript. Everything else on this page works without it.</p></noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
