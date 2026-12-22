@@ -741,8 +741,27 @@ h3:hover .heading-anchor,
 
 .term:hover .term-tip,
 .term:focus .term-tip {
+  display: block;
   visibility: visible;
   opacity: 1;
+}
+
+/* Hidden tips take no space, so a term near the edge of a phone screen cannot widen the page. */
+.term:not(:hover, :focus) .term-tip {
+  display: none;
+}
+
+/* On phones, show the definition as a strip along the bottom of the screen. */
+@media (max-width: 760px) {
+  .term-tip {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+    max-width: none;
+    transform: none;
+  }
 }
 
 /* Code */

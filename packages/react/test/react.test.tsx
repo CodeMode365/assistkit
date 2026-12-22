@@ -183,6 +183,54 @@ describe("AssistantWindow", () => {
     expect(screen.getByRole("button", { name: "Senden" })).toBeTruthy();
   });
 
+  it("fills its container when placed inline, so long conversations scroll inside it", () => {
+    const { providerProps } = setup();
+    const { container } = render(
+      <div style={{ height: 400 }}>
+        <AssistantProvider {...providerProps}>
+          <AssistantWindow />
+        </AssistantProvider>
+      </div>,
+    );
+    // The wrapper between the sized container and the window must pass the height through.
+    const root = container.querySelector(".ak-root");
+    expect(root?.classList.contains("ak-window-root")).toBe(true);
+    expect(root?.firstElementChild?.classList.contains("ak-window")).toBe(true);
+  });
+
+  it("follows new messages, leaves a reader who scrolled up alone, and returns when they send", async () => {
+    const user = userEvent.setup();
+    const { providerProps } = setup();
+    const ui = (
+      <AssistantProvider {...providerProps}>
+        <AssistantWindow />
+      </AssistantProvider>
+    );
+    const { container, rerender } = render(ui);
+    const list = container.querySelector<HTMLElement>(".ak-messages");
+    if (!list) throw new Error("no message list");
+    // jsdom has no layout: give the list a fixed viewport and content that grows with each child.
+    Object.defineProperty(list, "clientHeight", { configurable: true, get: () => 200 });
+    Object.defineProperty(list, "scrollHeight", { configurable: true, get: () => 300 + list.childElementCount * 100 });
+    const atBottom = () => list.scrollTop === list.scrollHeight;
+
+    await user.type(screen.getByRole("textbox", { name: "Message" }), "first{Enter}");
+    await screen.findByText("Echo: first");
+    expect(atBottom()).toBe(true);
+
+    // The reader scrolls up to read something older.
+    list.scrollTop = 0;
+    list.dispatchEvent(new Event("scroll"));
+    // Re-rendering without a new message of theirs leaves them where they are.
+    rerender(ui);
+    expect(list.scrollTop).toBe(0);
+
+    // Sending a message brings their own message, and the answer, into view.
+    await user.type(screen.getByRole("textbox", { name: "Message" }), "second{Enter}");
+    await screen.findByText("Echo: second");
+    expect(atBottom()).toBe(true);
+  });
+
   it("renders on the server without touching browser APIs", () => {
     const { providerProps } = setup();
     const html = renderToString(

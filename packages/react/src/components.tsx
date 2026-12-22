@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type SyntheticEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type SyntheticEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { ApprovalRequestDTO, ChatError, ChatMessage, ToolActivity } from "@assistkit/client";
 import { useAssistant } from "./context.js";
 import { useChat } from "./hooks.js";
@@ -296,7 +296,9 @@ export function ChatMessages({ className, components }: ChatMessagesProps): Reac
   const { ui } = useAssistant();
   const chat = useChat();
   const list = useRef<HTMLDivElement>(null);
+  /** Whether the reader is at the bottom, so new content should scroll into view. */
   const pinned = useRef(true);
+  const lastMessageId = useRef<string | undefined>(undefined);
   const Bubble = components?.MessageBubble ?? MessageBubble;
   const Typing = components?.TypingIndicator ?? TypingIndicator;
   const Suggestions = components?.SuggestedQuestions ?? SuggestedQuestions;
@@ -304,11 +306,31 @@ export function ChatMessages({ className, components }: ChatMessagesProps): Reac
   const last = chat.messages.at(-1);
   const waiting = chat.status === "submitting" || (chat.status === "streaming" && !(last?.role === "assistant" && last.status === "streaming"));
 
+  const followIfPinned = useCallback((): void => {
+    const element = list.current;
+    if (element && pinned.current) element.scrollTop = element.scrollHeight;
+  }, []);
+
+  // After every render and before paint, so streamed text, tool notices and the typing indicator
+  // never flash below the fold. A new message from the reader, or a new conversation, always
+  // scrolls to the bottom, even if they had scrolled up.
+  useIsomorphicLayoutEffect(() => {
+    const newest = chat.messages.at(-1);
+    if (newest === undefined || (newest.id !== lastMessageId.current && newest.role === "user")) pinned.current = true;
+    lastMessageId.current = newest?.id;
+    followIfPinned();
+  });
+
+  // The list also shrinks when the approval prompt, an error or a taller text box appears below it.
   useEffect(() => {
     const element = list.current;
-    // Follow new text only while the reader is at the bottom.
-    if (element && pinned.current) element.scrollTop = element.scrollHeight;
-  }, [chat.messages, waiting]);
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(followIfPinned);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [followIfPinned]);
 
   const onScroll = (): void => {
     const element = list.current;
@@ -390,7 +412,7 @@ export function AssistantWindow({ className, components, onClose, autoFocus, flo
     }
   };
   return (
-    <ThemeRoot>
+    <ThemeRoot className="ak-window-root">
       <section
         id={id}
         className={cx("ak-window", floating && "ak-window-floating", className)}

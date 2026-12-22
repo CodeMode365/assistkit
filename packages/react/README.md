@@ -52,10 +52,11 @@ without a frontend deploy.
 - `AssistantWidget`: launcher plus floating window. `defaultOpen`, or controlled with `open` and
   `onOpenChange`. Escape closes it and focus returns to the launcher. On narrow screens the window fills
   the screen.
-- `AssistantWindow`: the whole chat panel, to place inline on a page (a help page, a sidebar).
+- `AssistantWindow`: the whole chat panel, to place inline on a page (a help page, a sidebar). It fills
+  its container, so give the container a height; long conversations then scroll inside the window.
 - `ChatMessages`: the message list (`role="log"`). It follows new text while the reader is at the
-  bottom and stays put when they scroll up. Shows the welcome message and suggestions on an empty
-  conversation.
+  bottom and stays put when they scroll up; sending a message brings them back to the bottom. Shows the
+  welcome message and suggestions on an empty conversation.
 - `ChatInput`: grows with its text. Enter sends, Shift+Enter adds a line, input methods that compose
   characters (Japanese, Chinese, Korean) are respected; a Stop button replaces Send while answering.
 - `MessageBubble`, `StreamingResponse`, `TypingIndicator`, `SuggestedQuestions`, `ApprovalPrompt`
