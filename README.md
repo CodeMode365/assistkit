@@ -15,6 +15,7 @@ client.
 | [`@assistkit/memory`](packages/memory) | PostgreSQL, SQLite, Redis and MongoDB conversation and memory stores. |
 | [`@assistkit/client`](packages/client) | Browser-safe client: HTTP and SSE streaming, anonymous sessions and a framework-free chat store. |
 | [`@assistkit/react`](packages/react) | React components and hooks: a drop-in chat widget, building blocks, hooks and theming. |
+| [`@assistkit/docs-mcp`](packages/docs-mcp) | An MCP server with these docs and the API reference, for AI coding agents. Not needed at runtime. |
 
 ```sh
 npm install @assistkit/server @assistkit/providers zod   # server
@@ -23,6 +24,9 @@ npm install @assistkit/react                             # browser UI
 
 **Documentation:** <https://codemode365.github.io/assistkit/>: guides for beginners, live demos that run the real
 packages in your browser, and a searchable API index. The site's source is in [website/](website).
+
+**For AI coding agents:** [llms.txt](https://codemode365.github.io/assistkit/llms.txt), a Markdown copy of every
+page, and an MCP server (`npx -y @assistkit/docs-mcp`). See [AI agents and MCP](https://codemode365.github.io/assistkit/reference/ai-agents/).
 
 Start with the [`@assistkit/server` README](packages/server/README.md). The design is described in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [examples/playground](examples/playground) is a runnable

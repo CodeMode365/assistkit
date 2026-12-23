@@ -11,6 +11,9 @@ const repoRoot = fileURLToPath(new URL("../", import.meta.url));
  */
 const base = normaliseBase(process.env.DOCS_BASE ?? "/assistkit/");
 
+/** The site's public address, shown on the AI agents page. Same default as scripts/build.mjs. */
+const siteUrl = `${(process.env.DOCS_SITE_URL ?? "https://codemode365.github.io").replace(/\/+$/, "")}${base}`;
+
 function normaliseBase(value: string): string {
   const trimmed = value.trim().replace(/^\/*/, "/").replace(/\/*$/, "/");
   return trimmed === "//" ? "/" : trimmed;
@@ -72,6 +75,7 @@ function devSearchIndex(): Plugin {
 export default defineConfig({
   root: here,
   base,
+  define: { "import.meta.env.DOCS_SITE_URL": JSON.stringify(siteUrl) },
   resolve: {
     alias: [{ find: /^@assistkit\/react\/styles\.css$/, replacement: `${repoRoot}packages/react/styles.css` }, ...nodeShims, providerStub, ...packageAliases],
     dedupe: ["react", "react-dom", "zod"],

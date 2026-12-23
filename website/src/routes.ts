@@ -22,6 +22,7 @@ import { Packages } from "./pages/reference/Packages";
 import { ApiIndex } from "./pages/reference/ApiIndex";
 import { Glossary } from "./pages/reference/Glossary";
 import { Faq } from "./pages/reference/Faq";
+import { AiAgents } from "./pages/reference/AiAgents";
 
 export const SECTIONS = ["Start here", "Build the server", "Build the interface", "Ship it", "Reference"] as const;
 export type Section = (typeof SECTIONS)[number];
@@ -262,6 +263,15 @@ export const PAGES: readonly PageDef[] = [
     description: "Answers to common questions and fixes for common errors.",
     level: "Beginner",
     component: Faq,
+  },
+  {
+    path: "/reference/ai-agents/",
+    file: "reference/AiAgents.tsx",
+    title: "AI agents and MCP",
+    section: "Reference",
+    description: "Give AI coding assistants these docs: llms.txt, a Markdown copy of every page, and an MCP server with search and API lookup.",
+    level: "Beginner",
+    component: AiAgents,
   },
 ];
 

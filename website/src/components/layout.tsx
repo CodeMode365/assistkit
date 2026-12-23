@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { PAGES, REPO_URL, SECTIONS, type PageDef } from "../routes";
-import { Link, useLocation } from "../router";
+import { Link, useLocation, withBase } from "../router";
+import { markdownPath } from "../lib/markdown-path";
 import { setDocsTheme, useDocsTheme } from "../lib/theme";
 import { LevelBadge } from "./content";
 import { SearchButton } from "./Search";
@@ -209,6 +210,10 @@ export function PrevNext({ page }: { readonly page: PageDef }): ReactNode {
       <p className="page-edit">
         Found a mistake or something unclear? <a href={`${REPO_URL}/edit/main/${sourcePath}`}>Edit this page</a> or{" "}
         <a href={`${REPO_URL}/issues/new?title=${encodeURIComponent(`Docs: ${page.title}`)}`}>open an issue</a>.
+      </p>
+      <p className="page-edit">
+        Using an AI coding assistant? Give it this <a href={withBase(markdownPath(page.path))}>page as Markdown</a>, or see{" "}
+        <Link to="/reference/ai-agents/">AI agents and MCP</Link>.
       </p>
     </footer>
   );

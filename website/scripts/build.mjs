@@ -2,12 +2,15 @@
  * Builds the docs as static files for GitHub Pages:
  *   1. the browser bundle (vite build),
  *   2. a server-side bundle used only here, to render every page to HTML,
- *   3. one index.html per page, 404.html, search-index.json and sitemap.xml.
+ *   3. one index.html per page, 404.html, search-index.json and sitemap.xml,
+ *   4. files for AI agents: llms.txt, llms-full.txt, a Markdown copy of every page and docs.json
+ *      (the bundle @assistkit/docs-mcp ships).
  *
  * Environment: DOCS_BASE (mount path, default /assistkit/) and DOCS_SITE_URL (origin used in the
  * sitemap and canonical links, default https://codemode365.github.io).
  */
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "vite";
 
@@ -62,9 +65,22 @@ await writeFile(
   `${dist}sitemap.xml`,
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((url) => `  <url><loc>${escapeHtml(url)}</loc></url>`).join("\n")}\n</urlset>\n`,
 );
+// The published packages and versions the docs describe, for llms.txt and docs.json.
+const packagesDir = fileURLToPath(new URL("../../packages/", import.meta.url));
+const packages = {};
+for (const name of (await readdir(packagesDir)).sort()) {
+  const manifest = JSON.parse(await readFile(`${packagesDir}${name}/package.json`, "utf8").catch(() => "{}"));
+  if (typeof manifest.name === "string" && manifest.private !== true && manifest.name !== "@assistkit/docs-mcp") packages[manifest.name] = manifest.version;
+}
+const agentFiles = entry.buildAgentFiles({ siteUrl: `${siteUrl}${base}`, base, packages });
+for (const [path, content] of Object.entries(agentFiles)) {
+  await mkdir(dirname(`${dist}${path}`), { recursive: true });
+  await writeFile(`${dist}${path}`, content);
+}
 await rm(ssrDir, { recursive: true, force: true });
 
 console.log(`Built ${urls.length} pages, 404.html, search-index.json and sitemap.xml into ${dist}`);
+console.log(`Agent files: llms.txt, llms-full.txt, docs.json and ${String(Object.keys(agentFiles).length - 3)} Markdown pages.`);
 
 const { checkLinks } = await import("./check-links.mjs");
 const links = await checkLinks(base);

@@ -1,0 +1,60 @@
+{
+  "name": "@assistkit/docs-mcp",
+  "version": "0.0.0",
+  "description": "MCP server with the AssistKit documentation and API reference, so AI coding agents can look up how to use AssistKit.",
+  "license": "MIT",
+  "author": "CodeMode365 (https://github.com/CodeMode365)",
+  "homepage": "https://codemode365.github.io/assistkit/reference/ai-agents/",
+  "bugs": "https://github.com/CodeMode365/assistkit/issues",
+  "type": "module",
+  "sideEffects": false,
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "assistkit",
+    "documentation",
+    "ai",
+    "agents"
+  ],
+  "bin": {
+    "assistkit-docs-mcp": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "check:package": "publint --strict && attw --pack . --profile esm-only"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CodeMode365/assistkit.git",
+    "directory": "packages/docs-mcp"
+  }
+}

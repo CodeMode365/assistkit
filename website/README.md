@@ -22,12 +22,18 @@ pnpm exec vitest run website/test           # docs examples and the demo runtime
 The packages are read from their TypeScript sources (see `vite.config.ts`), so there is no need to run
 `pnpm build` for the packages first.
 
-`build` does four things:
+`build` does five things:
 
 1. regenerates `src/generated/api-index.json` from the packages' public exports (`scripts/api-index.mjs`);
 2. builds the browser bundle and a server bundle with Vite;
 3. renders every route to `dist/<route>/index.html`, plus `404.html`, `search-index.json` and `sitemap.xml`;
-4. checks every internal link and `#anchor` in the output, and fails on a broken one (`scripts/check-links.mjs`).
+4. writes the files for AI agents (`src/agent-docs.tsx`): `llms.txt`, `llms-full.txt`, a Markdown copy of
+   every page (`dist/guides/tools.md` for `/guides/tools/`, converted from the rendered HTML by
+   `src/lib/html-to-markdown.ts`) and `docs.json`, the bundle `@assistkit/docs-mcp` ships;
+5. checks every internal link and `#anchor` in the output, and fails on a broken one (`scripts/check-links.mjs`).
+
+The agent files exist only in a build, not in the dev server. When you add a component with new markup,
+check its Markdown copy in `dist/` and extend `html-to-markdown.ts` if it reads badly.
 
 ## Deploying
 

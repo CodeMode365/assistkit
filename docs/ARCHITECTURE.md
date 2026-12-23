@@ -50,6 +50,7 @@ dependency that justifies a separate install:
 | `@assistkit/ui` | Browser | `@assistkit/client` | Framework-free `<assistkit-widget>` custom element (Shadow DOM) |
 | `@assistkit/express` | Node | `@assistkit/server` (peer), peer `express` | `createAssistantRouter()` |
 | `@assistkit/nestjs` | Node | `@assistkit/server` (peer), peer `@nestjs/common` | `AssistantModule.forRoot()` |
+| `@assistkit/docs-mcp` | Node | `@modelcontextprotocol/server`, `zod` | Developer tool, not a runtime dependency: an MCP server over stdio that serves the docs website's `docs.json` bundle (guides and API index) to AI coding agents |
 
 ### Dependency graph
 

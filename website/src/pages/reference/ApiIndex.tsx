@@ -1,19 +1,7 @@
 import { useDeferredValue, useId, useMemo, useState, type ReactNode } from "react";
 import { Callout } from "../../components/content";
 import { Link } from "../../router";
-import API from "../../generated/api-index.json";
-
-type Kind = "function" | "component" | "class" | "interface" | "type" | "constant" | "enum" | "other";
-
-interface ApiEntry {
-  readonly name: string;
-  readonly entry: string;
-  readonly kind: Kind;
-  readonly doc: string;
-  readonly detail: string;
-}
-
-const ENTRIES = API as readonly ApiEntry[];
+import { API_ENTRIES as ENTRIES, apiSlug as slug, guideFor, packageSlug, type ApiEntry, type ApiKind as Kind } from "../../lib/api";
 
 const KIND_FILTERS = [
   { id: "all", label: "Everything", kinds: [] },
@@ -38,54 +26,6 @@ const KIND_LABEL: Record<Kind, string> = {
   enum: "enum",
   other: "export",
 };
-
-/** The guide that explains an export, by package and name. */
-function guideFor({ entry, name }: ApiEntry): { readonly to: string; readonly title: string } | undefined {
-  const test = (pattern: RegExp) => pattern.test(name);
-  switch (entry) {
-    case "@assistkit/server/http":
-    case "@assistkit/server/node":
-      return { to: "/guides/http-api/", title: "HTTP API" };
-    case "@assistkit/server/testing":
-    case "@assistkit/core/testing":
-      return { to: "/guides/testing/", title: "Testing" };
-    case "@assistkit/providers":
-      return { to: "/guides/providers/", title: "Providers" };
-    case "@assistkit/memory":
-      return { to: "/guides/memory/", title: "Memory" };
-    case "@assistkit/client":
-      return { to: "/guides/browser-client/", title: "Browser client" };
-    case "@assistkit/react":
-      return test(/Markdown/) ? { to: "/guides/react/#markdown", title: "React UI" } : { to: "/guides/react/", title: "React UI" };
-    default:
-      break;
-  }
-  if (test(/Error$|^isAssistantError$|^toSafeError$|Retry|^computeBackoff$|^NO_RETRY$|^SafeError$|^ErrorCode$|^ErrorBody$|^isAbortError$/)) {
-    return { to: "/guides/errors-and-retries/", title: "Errors and retries" };
-  }
-  if (test(/Approval/)) return { to: "/guides/approvals/", title: "Approvals" };
-  if (test(/Tool/) && entry === "@assistkit/server") return { to: "/guides/tools/", title: "Tools" };
-  if (test(/^(SSE|encodeSSE|StreamEvent|AssistantStream|AssistantEvent)/)) return { to: "/guides/streaming/", title: "Streaming" };
-  if (test(/Store|Conversation|Memory|Summar|Message(s)?Options|^Page$|^ListOptions$|^NewMessage$|^StoredRole$/)) return { to: "/guides/memory/", title: "Memory" };
-  if (test(/Plugin|Hook|Telemetry|Logger|logger|Pricing|Observability/)) return { to: "/guides/plugins-and-hooks/", title: "Plugins and hooks" };
-  if (test(/Principal|Scope|scope|TENANT|ANONYMOUS|^Context|AppContext|dataBlock|renderAppContext|SECURITY_POLICY|Instruction|composeSystemPrompt/)) {
-    return { to: "/guides/identity-and-security/", title: "Identity and security" };
-  }
-  if (test(/^(Model|Provider|isModelProvider|Embed|DEFAULT_CAPABILITIES|ToolDefinition|ToolChoice|FinishReason|ResponseFormat$)/)) {
-    return { to: "/guides/providers/#custom", title: "Custom providers" };
-  }
-  if (test(/DTO$|Body$|PROTOCOL_VERSION|SESSION_HEADER/)) return { to: "/guides/http-api/", title: "HTTP API" };
-  if (entry === "@assistkit/server") return { to: "/guides/configuration/", title: "Configuration" };
-  return undefined;
-}
-
-function packageSlug(entry: string): string {
-  return entry.replace("@assistkit/", "").replace("/", "-");
-}
-
-function slug(entry: ApiEntry): string {
-  return `${packageSlug(entry.entry)}-${entry.name}`;
-}
 
 function groupId(entry: string): string {
   return `package-${packageSlug(entry)}`;

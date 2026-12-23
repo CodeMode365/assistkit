@@ -59,3 +59,5 @@ export function buildSearchIndex(): SearchEntry[] {
   }
   return entries;
 }
+
+export { buildAgentFiles } from "./agent-docs";
