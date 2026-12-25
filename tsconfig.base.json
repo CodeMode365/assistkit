@@ -60,6 +60,12 @@
       ],
       "@assistkit/react": [
         "./packages/react/src/index.ts"
+      ],
+      "@assistkit/knowledge": [
+        "./packages/knowledge/src/index.ts"
+      ],
+      "@assistkit/knowledge/testing": [
+        "./packages/knowledge/src/testing/index.ts"
       ]
     }
   }

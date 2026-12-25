@@ -1,0 +1,90 @@
+{
+  "name": "@assistkit/knowledge",
+  "version": "0.0.0",
+  "description": "Answers from documents for AssistKit: parsing, chunking, embeddings, in-memory and pgvector stores, and chat uploads.",
+  "license": "MIT",
+  "author": "CodeMode365 (https://github.com/CodeMode365)",
+  "homepage": "https://github.com/CodeMode365/assistkit/tree/main/packages/knowledge#readme",
+  "bugs": "https://github.com/CodeMode365/assistkit/issues",
+  "type": "module",
+  "sideEffects": false,
+  "keywords": [
+    "ai",
+    "assistant",
+    "rag",
+    "knowledge",
+    "documents",
+    "pdf",
+    "embeddings",
+    "pgvector"
+  ],
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./testing": {
+      "import": {
+        "types": "./dist/testing/index.d.ts",
+        "default": "./dist/testing/index.js"
+      },
+      "require": {
+        "types": "./dist/testing/index.d.cts",
+        "default": "./dist/testing/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=22.16"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc -p tsconfig.json",
+    "check:package": "publint --strict && attw --pack . --profile node16"
+  },
+  "peerDependencies": {
+    "@assistkit/server": "workspace:^",
+    "pdfjs-dist": "^6.5.0"
+  },
+  "devDependencies": {
+    "@assistkit/core": "workspace:^",
+    "@assistkit/server": "workspace:^",
+    "@types/pg": "8.23.1",
+    "esbuild": "0.28.2",
+    "pdfjs-dist": "6.5.438",
+    "pg": "8.23.1"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CodeMode365/assistkit.git",
+    "directory": "packages/knowledge"
+  },
+  "dependencies": {
+    "fflate": "0.8.4",
+    "htmlparser2": "12.0.0"
+  },
+  "peerDependenciesMeta": {
+    "pdfjs-dist": {
+      "optional": true
+    }
+  }
+}

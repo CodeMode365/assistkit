@@ -1,4 +1,4 @@
-# Throwaway databases for the @assistkit/memory integration tests. Nothing here is persistent.
+# Throwaway databases for the @assistkit/memory and @assistkit/knowledge integration tests. Nothing here is persistent.
 #   docker compose -f docker-compose.test.yml up -d --wait
 #   ASSISTKIT_TEST_POSTGRES_URL=postgres://assistkit:assistkit@127.0.0.1:55432/assistkit \
 #   ASSISTKIT_TEST_REDIS_URL=redis://127.0.0.1:56379 \
@@ -7,7 +7,8 @@
 name: assistkit-test
 services:
   postgres:
-    image: postgres:17-alpine
+    # PostgreSQL 17 with the pgvector extension, for @assistkit/knowledge.
+    image: pgvector/pgvector:pg17
     environment:
       POSTGRES_USER: assistkit
       POSTGRES_PASSWORD: assistkit
