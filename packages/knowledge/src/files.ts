@@ -40,8 +40,9 @@ export interface DiskFileStoreOptions {
   readonly maxBytes?: number | undefined;
 }
 
-/** How often a full folder is measured again, in case another process deleted files. */
-const RECOUNT_MS = 60_000;
+/** How often the folder is measured again, in case other processes use it too; more often while it is full. */
+const RECOUNT_MS = 3_600_000;
+const FULL_RECOUNT_MS = 60_000;
 
 const isMissing = (error: unknown): boolean => error instanceof Error && "code" in error && error.code === "ENOENT";
 
@@ -67,7 +68,8 @@ export class DiskFileStore implements FileStore {
   readonly #root: string;
   readonly #maxBytes: number;
   #used = 0;
-  #counted: { readonly at: number; readonly done: Promise<void> } | undefined;
+  #countedAt = -Infinity;
+  #last: Promise<void> = Promise.resolve();
 
   constructor(options: DiskFileStoreOptions) {
     if (options.folder.trim() === "") throw new AssistantConfigurationError("diskFileStore: `folder` is required.");
@@ -80,33 +82,35 @@ export class DiskFileStore implements FileStore {
     await mkdir(this.#root, { recursive: true, mode: 0o700 });
   }
 
-  /** Measures the folder. Files being written are counted by `put` itself, so they may count twice until the next time. */
-  #count(): Promise<void> {
-    const count = async (): Promise<void> => {
-      const reserved = this.#used;
-      let size = 0;
-      for (const folder of await readdir(this.#root)) size += await sizeOf(join(this.#root, folder));
-      this.#used += size - reserved;
-    };
-    const done = count().catch((error: unknown) => {
-      this.#counted = undefined;
-      throw error;
-    });
-    this.#counted = { at: Date.now(), done };
-    return done;
+  /**
+   * Runs changes one after another. Otherwise two deletes of the same file would both subtract its size, and a
+   * file being written could be missed while the folder is measured.
+   */
+  #exclusive<T>(action: () => Promise<T>): Promise<T> {
+    const result = this.#last.then(action);
+    this.#last = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
   }
 
-  /** Counts the file before it is written, so that simultaneous uploads cannot exceed the limit together. */
-  async #reserve(bytes: number): Promise<void> {
-    await (this.#counted?.done ?? this.#count());
-    if (this.#used + bytes > this.#maxBytes && Date.now() - (this.#counted?.at ?? 0) >= RECOUNT_MS) await this.#count();
+  async #count(): Promise<void> {
+    this.#used = await sizeOf(this.#root);
+    this.#countedAt = Date.now();
+  }
+
+  /** Makes sure the file fits. Call it only from `#exclusive`. */
+  async #checkRoom(bytes: number): Promise<void> {
+    const age = Date.now() - this.#countedAt;
+    if (age >= RECOUNT_MS || (this.#used + bytes > this.#maxBytes && age >= FULL_RECOUNT_MS)) await this.#count();
     if (this.#used + bytes > this.#maxBytes) throw new OverloadedError("There is no room to keep more files. Try again later.");
-    this.#used += bytes;
   }
 
-  #release(bytes: number): void {
-    // Before the first count, nothing has been added that could be taken away.
-    if (this.#counted) this.#used = Math.max(0, this.#used - bytes);
+  async #remove(path: string): Promise<void> {
+    const size = await sizeOf(path);
+    await rm(path, { recursive: true, force: true });
+    this.#used = Math.max(0, this.#used - size);
   }
 
   /** Hashed, because user and tenant ids are free text. */
@@ -118,19 +122,22 @@ export class DiskFileStore implements FileStore {
     return isSafeId(id) ? join(this.#folder(namespace), id) : undefined;
   }
 
-  async put(namespace: ConversationNamespace, file: StoredFile): Promise<void> {
+  put(namespace: ConversationNamespace, file: StoredFile): Promise<void> {
+    return this.#exclusive(() => this.#put(namespace, file));
+  }
+
+  async #put(namespace: ConversationNamespace, file: StoredFile): Promise<void> {
     const path = this.#path(namespace, file.id);
     if (path === undefined) throw new Error("Invalid file id.");
-    await mkdir(this.#root, { recursive: true, mode: 0o700 });
-    await this.#reserve(file.data.byteLength);
+    await this.#checkRoom(file.data.byteLength);
     // Renamed into place, so a crash leaves no half-written file under the final name.
     const temporary = `${path}.${randomUUID()}.tmp`;
     try {
       await mkdir(this.#folder(namespace), { recursive: true, mode: 0o700 });
       await writeFile(temporary, file.data, { mode: 0o600, flag: "wx" });
       await rename(temporary, path);
+      this.#used += file.data.byteLength;
     } catch (error) {
-      this.#release(file.data.byteLength);
       await rm(temporary, { force: true });
       throw error;
     }
@@ -149,17 +156,11 @@ export class DiskFileStore implements FileStore {
 
   async delete(namespace: ConversationNamespace, id: string): Promise<void> {
     const path = this.#path(namespace, id);
-    if (path === undefined) return;
-    const size = await sizeOf(path);
-    await rm(path, { force: true });
-    this.#release(size);
+    if (path !== undefined) await this.#exclusive(() => this.#remove(path));
   }
 
   async deleteNamespace(namespace: ConversationNamespace): Promise<void> {
-    const folder = this.#folder(namespace);
-    const size = await sizeOf(folder);
-    await rm(folder, { recursive: true, force: true });
-    this.#release(size);
+    await this.#exclusive(() => this.#remove(this.#folder(namespace)));
   }
 }
 

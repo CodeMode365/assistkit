@@ -373,6 +373,19 @@ describe("where uploads are kept", () => {
     expect(() => diskFileStore({ folder: root, maxBytes: 0 })).toThrow("maxBytes");
   });
 
+  it("counts a file once when it is deleted several times at once", async () => {
+    const store = diskFileStore({ folder: join(folder, "files"), maxBytes: 10 });
+    const put = (id: string) => store.put(SPACE, { id, name: "a", format: "text", data: bytes("12345") });
+    await put("a");
+    await put("b");
+    await Promise.all([store.delete(SPACE, "a"), store.delete(SPACE, "a"), store.delete(SPACE, "a")]);
+    await put("c");
+    await expect(put("d")).rejects.toMatchObject({ code: "OVERLOADED" });
+    await Promise.all([store.deleteNamespace(SPACE), store.deleteNamespace(SPACE)]);
+    await Promise.allSettled(["e", "f", "g"].map(put));
+    expect(await readdir(join(folder, "files"), { recursive: true })).toHaveLength(3);
+  });
+
   it("deletes the files of documents that the in-memory store drops", async () => {
     const root = join(folder, "files");
     const knowledge = create({ uploads: { enabled: true, store: createInMemoryKnowledgeStore({ maxUploadedPassages: 1 }), fileStore: diskFileStore({ folder: root }) } });
