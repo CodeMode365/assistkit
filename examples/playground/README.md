@@ -17,6 +17,9 @@ pnpm playground          # http://localhost:5173
 | "What time is it?" | Tool call (`get_time`) and the tool result going back to the model |
 | "Cancel order 42" | Approval-gated tool (`cancel_order`): Approve or Deny in the chat window |
 | "Show me markdown" | Markdown rendering, including a blocked `javascript:` link |
+| "How long does a refund take?" | Search in the files of `documents/`, and the source under the answer |
+| attach a PDF, Word, Excel or text file, then ask about it | Upload to this conversation, removal, and citations |
+| run `touch examples/playground/uploads-off`, then come back to the page | The server turns uploads off and the attach button disappears; delete the file to turn them on |
 | reload the page | Conversation restored from the server |
 
 By default the answers come from the mock model in `assistant.ts` (`mockReply`), so no API key is
@@ -36,6 +39,10 @@ ASSISTKIT_PROVIDER__API_KEY=sk-... pnpm playground
 
 ASSISTKIT_PROVIDER__TYPE=ollama ASSISTKIT_PROVIDER__MODEL=llama3.2 pnpm playground
 ```
+
+Documents are found with the mock provider's word matching until you also name an embedding model, for
+example `ASSISTKIT_PROVIDER__EMBEDDING_MODEL=text-embedding-3-small`. The text of the documents is then
+sent to that provider.
 
 Other types: `anthropic`, `gemini`, `openrouter`, `openai-compatible` (set `ASSISTKIT_PROVIDER__BASE_URL`).
 Prefer exporting the key in your shell over typing it inline, so it stays out of shell history.
@@ -67,7 +74,8 @@ curl -s "${H[@]}" $API/conversations/demo/approvals -d "{\"decisions\":[{\"toolC
 
 ## Files
 
-- `assistant.ts`: the assistant, its two tools and the mock model's scripted replies
+- `assistant.ts`: the assistant, its two tools, its documents and the mock model's scripted replies
+- `documents/`: the predefined documents, one each in Markdown, CSV and HTML
 - `server.ts`: the module the dev server loads to get the Node request handler
 - `vite.config.ts`: source aliases and the plugin that mounts the API at `/api/assistant`
 - `main.tsx`, `index.html`: the page with `<AssistantWidget />`

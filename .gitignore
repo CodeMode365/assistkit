@@ -7,3 +7,6 @@ coverage/
 .env.*
 !.env.example
 .DS_Store
+
+# Switch of the playground (see examples/playground/README.md)
+examples/playground/uploads-off
