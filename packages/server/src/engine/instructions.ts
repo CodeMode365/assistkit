@@ -1,6 +1,7 @@
 import type { JsonSchema } from "@assistkit/core";
 import type { BehaviorConfig } from "../config/types.js";
 import type { MemoryFact, SemanticMemoryHit } from "../memory/types.js";
+import { cut } from "../text.js";
 import type { ToolInfo } from "../tools/types.js";
 
 export interface InstructionInput {
@@ -19,7 +20,16 @@ export interface InstructionInput {
   /** Per-call instructions from server code. */
   readonly extraInstructions: string | undefined;
   readonly outputSchema: JsonSchema | undefined;
+  /** Present when the assistant can search documents. */
+  readonly knowledge?: KnowledgeInstructions | undefined;
   readonly now: Date;
+}
+
+/** Documents the assistant can answer from. */
+export interface KnowledgeInstructions {
+  /** Files the user attached to this conversation. */
+  readonly attached: readonly { readonly id: string; readonly name: string }[];
+  readonly onlyFromDocuments: boolean;
 }
 
 /** Custom builder. Receives the default builder so it can wrap or extend it. */
@@ -61,6 +71,21 @@ function bulletList(items: readonly string[] | undefined): string | undefined {
 function section(title: string, body: string | undefined): string | undefined {
   if (!body || body.trim() === "") return undefined;
   return `## ${title}\n${body}`;
+}
+
+function knowledgeSection(knowledge: KnowledgeInstructions | undefined): string | undefined {
+  if (!knowledge) return undefined;
+  const lines = [
+    "- When a question may be covered by the documents, search them before you answer. Do not say something is missing from the documents without searching.",
+    "- After each statement taken from a document, cite its source number in square brackets, like [1]. Cite only numbers a tool gave you, and never invent one.",
+    "- If the passages do not contain the answer, say so.",
+  ];
+  if (knowledge.onlyFromDocuments) {
+    lines.push("- Answer only from the documents and tool results. If they do not contain the answer, say you could not find it, and do not answer from general knowledge.");
+  }
+  if (knowledge.attached.length === 0) return lines.join("\n");
+  const files = knowledge.attached.map((file) => `- ${file.name.replace(/\s+/g, " ")} (id: ${file.id})`).join("\n");
+  return `${lines.join("\n")}\n\nFiles the user attached to this conversation, oldest first. "This file" usually means the last one.\n${dataBlock("document", files)}`;
 }
 
 export function defaultInstructionBuilder(input: InstructionInput): string {
@@ -107,6 +132,7 @@ export function defaultInstructionBuilder(input: InstructionInput): string {
     section("Prohibited actions", bulletList(behavior.prohibitedActions)),
     section("Safety", bulletList(behavior.safety)),
     section("Tools", toolLines.map((line) => `- ${line}`).join("\n")),
+    section("Documents", knowledgeSection(input.knowledge)),
     ...input.pluginInstructions.map((entry) => section(`Instructions from ${entry.plugin}`, entry.text.trim())),
     section("What you know about the user", memoryParts.join("\n")),
     section("Conversation so far (summary)", input.summary ? dataBlock("summary", input.summary) : undefined),
@@ -148,6 +174,6 @@ export function renderAppContext(
     text = JSON.stringify(selected, null, 2);
   }
   if (text === undefined || text.trim() === "") return undefined;
-  const capped = text.length > options.maxChars ? `${text.slice(0, options.maxChars)}…` : text;
+  const capped = text.length > options.maxChars ? `${cut(text, options.maxChars)}…` : text;
   return dataBlock("app_context", capped);
 }

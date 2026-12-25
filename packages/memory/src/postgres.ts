@@ -7,6 +7,7 @@ import type {
   ListOptions,
   MemoryFact,
   MemoryStore,
+  MessageUpdate,
   NewMessage,
   Page,
   Scope,
@@ -297,6 +298,22 @@ export class PostgresStore implements ConversationStore, MemoryStore {
     }
     const rows = await this.#query("getMessages", `${sql} ORDER BY seq ASC`, values);
     return rows.map(messageRow);
+  }
+
+  async updateMessages(scope: Scope, id: string, updates: readonly MessageUpdate[]): Promise<void> {
+    assertScope(scope);
+    assertId(id);
+    if (updates.length === 0) return;
+    const changes = JSON.stringify(updates.map((update) => ({ seq: update.seq, content: update.content, metadata: update.metadata ?? null })));
+    await this.#query(
+      "updateMessages",
+      `UPDATE ${this.#t.messages} m
+       SET content = u.doc->>'content',
+           extras = NULLIF(COALESCE(m.extras, '{}'::jsonb) - 'metadata' || CASE WHEN u.doc->'metadata' = 'null'::jsonb THEN '{}'::jsonb ELSE jsonb_build_object('metadata', u.doc->'metadata') END, '{}'::jsonb)
+       FROM jsonb_array_elements($4::jsonb) AS u(doc)
+       WHERE m.tenant_id = $1 AND m.user_id = $2 AND m.conversation_id = $3 AND m.seq = (u.doc->>'seq')::integer`,
+      [scope.tenantId, scope.userId, id, changes],
+    );
   }
 
   async clearMessages(scope: Scope, id: string): Promise<void> {

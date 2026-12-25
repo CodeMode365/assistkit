@@ -1,6 +1,7 @@
 import type { ModelProvider, ProviderCapabilities, RetryPolicy, UiConfig } from "@assistkit/core";
 import type { z } from "zod";
 import type { Logger } from "../logger.js";
+import type { KnowledgeBase } from "../knowledge/types.js";
 import type { ConversationStore, MemoryStore, SemanticMemory } from "../memory/types.js";
 import type { Principal, Scope } from "../scope.js";
 import type { AfterToolCallHook, ApprovalHandler, BeforeToolCallHook } from "../tools/executor.js";
@@ -226,6 +227,8 @@ export interface AssistantConfig<S extends Services = Services, C extends AppCon
   readonly services?: S | undefined;
   readonly context?: ContextConfig<C> | undefined;
   readonly memory?: MemoryConfig | undefined;
+  /** Documents to answer from, created with `createKnowledge()` from `@assistkit/knowledge`. */
+  readonly knowledge?: KnowledgeBase | undefined;
   readonly limits?: LimitsConfig | undefined;
   readonly streaming?: StreamingConfig | undefined;
   readonly approvals?: ApprovalsConfig | undefined;

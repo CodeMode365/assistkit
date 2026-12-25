@@ -25,6 +25,9 @@ import type { ResolvedLimits } from "../config/schema.js";
 import { mapConcurrent } from "../concurrency.js";
 import type { AssistantEvent, TelemetryEmitter } from "../events.js";
 import { errorFields, type Logger } from "../logger.js";
+import { Citations, createRunState, sourcesFromMetadata, withoutCitations } from "../knowledge/citations.js";
+import { READ_TOOL, SEARCH_TOOL } from "../knowledge/tools.js";
+import type { KnowledgeBase } from "../knowledge/types.js";
 import type {
   ConversationRecord,
   ConversationStore,
@@ -37,11 +40,12 @@ import type {
   StoredMessage,
 } from "../memory/types.js";
 import type { Principal, Scope } from "../scope.js";
+import { cut } from "../text.js";
 import { executeToolCall, type AfterToolCallHook, type ApprovalDecision, type ApprovalHandler, type BeforeToolCallHook, type ToolExecutionEnvironment } from "../tools/executor.js";
 import type { ToolPolicy, ToolRegistry } from "../tools/registry.js";
 import type { AppContext, Services, ToolCallRecord } from "../tools/types.js";
 import { fitHistory, toModelMessage } from "./history.js";
-import { composeSystemPrompt, type InstructionBuilder } from "./instructions.js";
+import { composeSystemPrompt, type InstructionBuilder, type KnowledgeInstructions } from "./instructions.js";
 import { outputJsonSchema, parseStructured } from "./structured.js";
 import type { RunFinishReason, RunResult } from "./types.js";
 
@@ -70,6 +74,7 @@ export interface RunEnvironment {
   readonly memoryStore: MemoryStore | undefined;
   readonly maxFacts: number;
   readonly semantic: { readonly memory: SemanticMemory; readonly topK: number; readonly rememberExchanges: boolean } | undefined;
+  readonly knowledge: KnowledgeBase | undefined;
   readonly history: { readonly maxMessages: number; readonly maxTokens: number; readonly countTokens: (text: string) => number };
   readonly summarize:
     | { readonly triggerMessages: number; readonly keepRecentMessages: number; readonly provider: ModelProvider; readonly instructions: string | undefined }
@@ -109,14 +114,14 @@ async function storage<T>(operation: string, action: () => Promise<T>): Promise<
 
 function titleFrom(message: string): string {
   const line = message.trim().split(/\r?\n/)[0] ?? "";
-  return line.length > 80 ? `${line.slice(0, 77)}…` : line;
+  return line.length > 80 ? `${cut(line, 77)}…` : line;
 }
 
 function toolResultMessage(call: { toolCallId: string; toolName: string }, content: string): ToolMessage {
   return { role: "tool", toolCallId: call.toolCallId, toolName: call.toolName, content, isError: true };
 }
 
-function storedFromModel(message: Message, usage?: TokenUsage): NewMessage {
+function storedFromModel(message: Message, usage?: TokenUsage, citations?: Citations): NewMessage {
   switch (message.role) {
     case "assistant":
       return {
@@ -128,8 +133,17 @@ function storedFromModel(message: Message, usage?: TokenUsage): NewMessage {
           : {}),
         ...(usage ? { usage } : {}),
       };
-    case "tool":
-      return { role: "tool", content: message.content, toolCallId: message.toolCallId, toolName: message.toolName, ...(message.isError ? { isError: true } : {}) };
+    case "tool": {
+      const sources = citations?.forCall(message.toolCallId) ?? [];
+      return {
+        role: "tool",
+        content: message.content,
+        toolCallId: message.toolCallId,
+        toolName: message.toolName,
+        ...(message.isError ? { isError: true } : {}),
+        ...(sources.length > 0 ? { metadata: { sources } } : {}),
+      };
+    }
     case "user":
       return { role: "user", content: message.content };
     case "system":
@@ -239,6 +253,9 @@ export async function* runEngine(env: RunEnvironment): AsyncGenerator<AssistantE
   let step = 0;
   let toolCallsUsed = 0;
   const preludeToolMessages: ToolMessage[] = [];
+  const citations = new Citations();
+  // Working memory shared by every tool call of the run.
+  const state = createRunState(citations);
 
   // 1. Conversation.
   if (env.conversationId !== undefined) {
@@ -262,6 +279,17 @@ export async function* runEngine(env: RunEnvironment): AsyncGenerator<AssistantE
     }
   }
 
+  let stored: StoredMessage[] = [];
+  if (conversation) {
+    const conversationId = conversation.id;
+    const afterSeq = conversation.summary?.throughSeq;
+    stored = await storage("history", () =>
+      store.getMessages(scope, conversationId, { limit: env.history.maxMessages, ...(afterSeq !== undefined ? { afterSeq } : {}) }),
+    );
+    // Before any tool runs, so new passages continue the numbering of earlier turns.
+    for (const message of stored) if (message.role !== "user") citations.seed(sourcesFromMetadata(message.metadata));
+  }
+
   // 2. Pending approvals: resume them, or expire them when a new message arrives.
   const pending = conversation?.pending;
   if (mode.kind === "resume") {
@@ -270,7 +298,7 @@ export async function* runEngine(env: RunEnvironment): AsyncGenerator<AssistantE
     toolCallsUsed = pending.toolCallsUsed;
     clearPending = true;
     const expired = Date.parse(pending.expiresAt) <= env.now().getTime();
-    const toolEnv = toolEnvironment(env, new Map(expired ? [] : mode.decisions));
+    const toolEnv = toolEnvironment(env, state, new Map(expired ? [] : mode.decisions));
     for (const call of pending.calls) {
       const decision = mode.decisions.get(call.toolCallId);
       if (expired || !decision) {
@@ -294,20 +322,17 @@ export async function* runEngine(env: RunEnvironment): AsyncGenerator<AssistantE
       preludeToolMessages.push(toolResultMessage(call, `The user moved on without approving "${call.toolName}". The action was not performed.`));
     }
   }
-  for (const message of preludeToolMessages) toPersist.push(storedFromModel(message));
+  for (const message of preludeToolMessages) toPersist.push(storedFromModel(message, undefined, citations));
 
   // 3. History, memory and instructions.
   let history: Message[] = [];
   if (conversation) {
-    const conversationId = conversation.id;
-    const afterSeq = conversation.summary?.throughSeq;
-    const stored = await storage("history", () =>
-      store.getMessages(scope, conversationId, { limit: env.history.maxMessages, ...(afterSeq !== undefined ? { afterSeq } : {}) }),
-    );
     history = fitHistory([...stored.map(toModelMessage), ...preludeToolMessages], env.history.maxTokens, env.history.countTokens);
   }
   const facts = await loadFacts(env);
   const recalled = await recall(env);
+  const canSearch = toolInfos.some((info) => info.source === "knowledge" && (info.name === SEARCH_TOOL || info.name === READ_TOOL));
+  const knowledge = canSearch ? await knowledgeInstructions(env) : undefined;
   const system = composeSystemPrompt(
     {
       name: env.identity.name,
@@ -322,6 +347,7 @@ export async function* runEngine(env: RunEnvironment): AsyncGenerator<AssistantE
       pluginInstructions: env.pluginInstructions,
       extraInstructions: env.extraInstructions,
       outputSchema: env.outputSchema ? outputJsonSchema(env.outputSchema) : undefined,
+      knowledge,
       now: env.now(),
     },
     env.instructionBuilder,
@@ -385,7 +411,8 @@ export async function* runEngine(env: RunEnvironment): AsyncGenerator<AssistantE
         output = parsed.value;
       }
       finalContent = content;
-      toPersist.push({ role: "assistant", content, ...(response.usage ? { usage: response.usage } : {}) });
+      const sources = citations.citedIn(content);
+      toPersist.push({ role: "assistant", content, ...(response.usage ? { usage: response.usage } : {}), ...(sources.length > 0 ? { metadata: { sources } } : {}) });
       yield { type: "step.completed", runId: env.runId, step, finishReason: response.finishReason, usage: response.usage };
       break;
     }
@@ -404,7 +431,7 @@ export async function* runEngine(env: RunEnvironment): AsyncGenerator<AssistantE
     const overflow = toolCalls.slice(allowed.length);
     toolCallsUsed += allowed.length;
     const sequential = allowed.some((call) => env.registry.get(call.name)?.tool.parallel === false);
-    const toolEnv = toolEnvironment(env, undefined);
+    const toolEnv = toolEnvironment(env, state, undefined);
     const results = new Map<string, ToolMessage>();
     for (const call of allowed) {
       yield { type: "tool.started", runId: env.runId, step, toolCallId: call.id, toolName: call.name, arguments: safeParse(call.arguments) };
@@ -429,7 +456,7 @@ export async function* runEngine(env: RunEnvironment): AsyncGenerator<AssistantE
       const message = results.get(call.id);
       if (!message) continue;
       messages.push(message);
-      toPersist.push(storedFromModel(message));
+      toPersist.push(storedFromModel(message, undefined, citations));
     }
     if (pendingCalls.length > 0) {
       status = "awaiting_approval";
@@ -478,6 +505,7 @@ export async function* runEngine(env: RunEnvironment): AsyncGenerator<AssistantE
     content: status === "completed" ? finalContent : "",
     output,
     message: { id: finalId, role: "assistant", content: status === "completed" ? finalContent : "", createdAt: finalCreatedAt },
+    sources: status === "completed" ? citations.citedIn(finalContent) : [],
     toolCalls: records,
     pendingApprovals: pendingCalls,
     usage,
@@ -494,7 +522,7 @@ export async function* runEngine(env: RunEnvironment): AsyncGenerator<AssistantE
   return result;
 }
 
-function toolEnvironment(env: RunEnvironment, decisions: ReadonlyMap<string, ApprovalDecision> | undefined): ToolExecutionEnvironment {
+function toolEnvironment(env: RunEnvironment, state: Map<string, unknown>, decisions: ReadonlyMap<string, ApprovalDecision> | undefined): ToolExecutionEnvironment {
   return {
     registry: env.registry,
     policy: env.policy,
@@ -506,7 +534,7 @@ function toolEnvironment(env: RunEnvironment, decisions: ReadonlyMap<string, App
     services: env.services,
     signal: env.signal,
     logger: env.logger,
-    state: new Map(),
+    state,
     defaultTimeoutMs: env.limits.toolTimeoutMs,
     maxResultChars: env.limits.maxToolResultChars,
     approvalHandler: env.approvalHandler,
@@ -560,6 +588,19 @@ async function loadFacts(env: RunEnvironment): Promise<MemoryFact[]> {
   }
 }
 
+async function knowledgeInstructions(env: RunEnvironment): Promise<KnowledgeInstructions | undefined> {
+  if (!env.knowledge) return undefined;
+  const { onlyFromDocuments } = env.knowledge;
+  if (!env.principal || env.conversationId === undefined) return { attached: [], onlyFromDocuments };
+  try {
+    const attached = await env.knowledge.listDocuments({ kind: "conversation", tenantId: env.scope.tenantId, userId: env.scope.userId, conversationId: env.conversationId });
+    return { attached: attached.map(({ id, name }) => ({ id, name })), onlyFromDocuments };
+  } catch (error) {
+    env.logger.warn({ ...errorFields(error), runId: env.runId }, "could not list attached documents; continuing without the list");
+    return { attached: [], onlyFromDocuments };
+  }
+}
+
 async function recall(env: RunEnvironment): Promise<SemanticMemoryHit[]> {
   if (!env.semantic || !env.principal || env.mode.kind !== "message") return [];
   try {
@@ -601,7 +642,7 @@ async function maybeSummarize(env: RunEnvironment, conversationId: string): Prom
     if (!last) return;
     const transcript = covered
       .filter((message) => message.role !== "tool" || !message.isError)
-      .map((message) => `${message.role === "tool" ? `tool ${message.toolName ?? ""}` : message.role}: ${message.content}`)
+      .map((message) => `${message.role === "tool" ? `tool ${message.toolName ?? ""}` : message.role}: ${withoutCitations(message)}`)
       .join("\n");
     const previous = conversation.summary?.text ? `Previous summary:\n${conversation.summary.text}\n\n` : "";
     const response = await settings.provider.generate({

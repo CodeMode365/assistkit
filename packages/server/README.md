@@ -152,6 +152,13 @@ The in-memory store loses everything on restart; it suits development and tests.
 Manage data directly, always scoped to a principal: `assistant.conversations.create/get/list/messages/
 rename/delete/clear` and `assistant.memory.remember/list/forget/clear`.
 
+## Answers from documents
+
+Pass a `knowledge` base from `@assistkit/knowledge` (or your own `KnowledgeBase`) and the model can search documents
+and cite them: `result.sources` lists the passages an answer refers to. `assistant.documents.upload/list/delete/file`
+manage the files of one conversation. See the
+[`@assistkit/knowledge` README](https://github.com/CodeMode365/assistkit/tree/main/packages/knowledge#readme).
+
 ## HTTP API
 
 `@assistkit/server/http` turns an assistant into a Web-standard handler, `(Request) => Promise<Response>`.
@@ -198,6 +205,8 @@ unread, and call `reply.hijack()`.
 | `GET` | `/conversations/:id` | One conversation with its messages and pending approvals |
 | `DELETE` | `/conversations/:id` | Delete a conversation |
 | `POST` | `/conversations/:id/approvals` | Approve or deny pending tool calls |
+| `GET`, `POST` | `/conversations/:id/documents` | List attached documents, or upload one (403 while `uploads.enabled` is off) |
+| `DELETE` | `/conversations/:id/documents/:documentId` | Remove a document |
 
 | Option | Default | Meaning |
 | --- | --- | --- |

@@ -8,6 +8,7 @@ import type {
   ListOptions,
   MemoryFact,
   MemoryStore,
+  MessageUpdate,
   NewMessage,
   Page,
   StoredMessage,
@@ -195,6 +196,20 @@ export class InMemoryStore implements ConversationStore, MemoryStore {
     const filtered = entry.messages.filter((message) => message.seq > afterSeq);
     const limited = options.limit !== undefined ? filtered.slice(Math.max(0, filtered.length - options.limit)) : filtered;
     return Promise.resolve(limited.map(clone));
+  }
+
+  updateMessages(scope: Scope, id: string, updates: readonly MessageUpdate[]): Promise<void> {
+    const entry = this.#live(conversationKey(scope, id));
+    if (entry) {
+      const bySeq = new Map(updates.map((update) => [update.seq, update]));
+      entry.messages = entry.messages.map((message) => {
+        const update = bySeq.get(message.seq);
+        if (!update) return message;
+        const { metadata: _previous, ...rest } = message;
+        return { ...rest, content: update.content, ...(update.metadata !== undefined ? { metadata: clone(update.metadata) } : {}) };
+      });
+    }
+    return Promise.resolve();
   }
 
   clearMessages(scope: Scope, id: string): Promise<void> {

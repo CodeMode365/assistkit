@@ -237,6 +237,39 @@ export function conversationStoreContract(name: string, api: ContractTestApi, fa
       assert.deepEqual(await store.getMessages(scope, "missing"), []);
     });
 
+    it("replaces the content and metadata of saved messages, if it supports that", async () => {
+      const store = await factory();
+      if (!store.updateMessages) return;
+      const scope = freshScope();
+      await store.createConversation(scope, { id: "r" });
+      const saved = await store.appendMessages(scope, "r", [
+        { role: "user", content: "one", metadata: { keep: true } },
+        { role: "tool", content: "secret", toolCallId: "call_1", toolName: "search", isError: true, metadata: { sources: ["secret"], empty: [] } },
+        { role: "assistant", content: "three", metadata: { gone: true } },
+        { role: "assistant", content: "four" },
+      ]);
+      const before = await store.getConversation(scope, "r");
+      const [one, two, three, four] = saved.map((message) => message.seq);
+      await store.updateMessages(scope, "r", [
+        { seq: two ?? 0, content: "removed", metadata: { sources: [], note: "é \"quoted\"" } },
+        { seq: three ?? 0, content: "" },
+        { seq: four ?? 0, content: "4", metadata: { added: 1 } },
+        { seq: 999, content: "nothing there" },
+      ]);
+      const { metadata: _removed, ...third } = saved[2] ?? {};
+      assert.deepEqual(await store.getMessages(scope, "r"), [
+        saved[0],
+        { ...saved[1], content: "removed", metadata: { sources: [], note: "é \"quoted\"" } },
+        { ...third, content: "" },
+        { ...saved[3], content: "4", metadata: { added: 1 } },
+      ]);
+      assert.deepEqual(await store.getConversation(scope, "r"), before, "the conversation itself does not change");
+      for (const other of [{ ...scope, userId: "someone-else" }, { ...scope, tenantId: createId("t") }]) await store.updateMessages(other, "r", [{ seq: one ?? 0, content: "hijacked" }]);
+      assert.equal((await store.getMessages(scope, "r"))[0]?.content, "one");
+      const next = await store.appendMessages(scope, "r", [{ role: "user", content: "five" }]);
+      assert.equal(next[0]?.seq, (four ?? 0) + 1);
+    });
+
     it("clears messages and the summary but keeps the conversation and its sequence", async () => {
       const store = await factory();
       const scope = freshScope();

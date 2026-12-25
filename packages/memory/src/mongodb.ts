@@ -7,6 +7,7 @@ import type {
   ListOptions,
   MemoryFact,
   MemoryStore,
+  MessageUpdate,
   NewMessage,
   Page,
   Scope,
@@ -28,6 +29,7 @@ import {
   sqlIdentifier,
   storageError,
   toJson,
+  withMetadata,
 } from "./shared.js";
 
 type MongoDocument = Record<string, unknown>;
@@ -255,6 +257,21 @@ export class MongoStore implements ConversationStore, MemoryStore {
       const limit = Math.max(0, Math.trunc(options.limit));
       if (limit === 0) return [];
       return (await this.#messages.find(filter, { sort: { seq: -1 }, limit, projection }).toArray()).map(toMessage).reverse();
+    });
+  }
+
+  async updateMessages(scope: Scope, id: string, updates: readonly MessageUpdate[]): Promise<void> {
+    assertScope(scope);
+    assertId(id);
+    if (updates.length === 0) return;
+    await guard("updateMessages", async () => {
+      const conversation = await this.#conversations.findOne(this.#filter(scope, id), { projection: { _id: 1 } });
+      if (!conversation) return;
+      for (const { seq, content, metadata } of updates) {
+        const filter = { conversation: conversation["_id"], tenantId: scope.tenantId, userId: scope.userId, seq };
+        const message = await this.#messages.findOne(filter, { projection: { _id: 0, extras: 1 } });
+        if (message) await this.#messages.findOneAndUpdate(filter, { $set: { content, extras: withMetadata(message["extras"], metadata) } }, { returnDocument: "after", projection: { seq: 1 } });
+      }
     });
   }
 

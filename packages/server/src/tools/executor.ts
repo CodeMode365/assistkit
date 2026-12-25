@@ -13,6 +13,7 @@ import {
 import type { z } from "zod";
 import { errorFields, type Logger } from "../logger.js";
 import type { Principal, Scope } from "../scope.js";
+import { cut } from "../text.js";
 import type { PendingToolCall } from "../memory/types.js";
 import { effectivePermission, type ToolPolicy, type ToolRegistry } from "./registry.js";
 import type { AnyTool, AppContext, Services, ToolCallRecord, ToolContext } from "./types.js";
@@ -94,7 +95,8 @@ function formatIssues(error: z.ZodError): string {
 
 export function truncate(text: string, max: number): string {
   if (text.length <= max) return text;
-  return `${text.slice(0, max)}\n…[truncated ${text.length - max} characters]`;
+  const kept = cut(text, max);
+  return `${kept}\n…[truncated ${text.length - kept.length} characters]`;
 }
 
 function defaultFormat(result: unknown): string {

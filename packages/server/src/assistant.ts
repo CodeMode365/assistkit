@@ -10,11 +10,18 @@ import {
   createId,
   deadlineSignal,
   ExecutionTimeoutError,
+  ConflictError,
+  ForbiddenError,
   isAssistantError,
   isModelProvider,
   isSafeId,
+  NotFoundError,
+  OverloadedError,
+  PayloadTooLargeError,
   PROTOCOL_VERSION,
+  raceAbort,
   ShuttingDownError,
+  throwIfAborted,
   ToolUserError,
   ValidationError,
   type ModelProvider,
@@ -34,9 +41,14 @@ import { runEngine, type RunEnvironment, type RunMode } from "./engine/run.js";
 import type { ChatInput, ResumeInput, RunResult } from "./engine/types.js";
 import { TelemetryEmitter, type AssistantEvent, type TelemetryEvent, type TelemetryEventType } from "./events.js";
 import { errorFields, silentLogger, type Logger } from "./logger.js";
+import { redactDocuments, sourcesFromMetadata } from "./knowledge/citations.js";
+import { knowledgeTools } from "./knowledge/tools.js";
+import type { ConversationNamespace, DocumentFile, DocumentRecord, KnowledgeBase, UploadPolicy } from "./knowledge/types.js";
 import { InMemoryStore } from "./memory/in-memory.js";
 import { isMemoryStore, type ConversationRecord, type ConversationStore, type CreateConversationInput, type GetMessagesOptions, type MemoryFact, type MemoryStore, type Page, type StoredMessage } from "./memory/types.js";
 import type { AssistantPlugin, PluginSetupApi } from "./plugins.js";
+import { WindowLimiter } from "./rate-limit.js";
+import { cut } from "./text.js";
 import { scopeOf, type Principal, type Scope } from "./scope.js";
 import { AssistantStream } from "./stream.js";
 import { createTool } from "./tools/create.js";
@@ -48,7 +60,7 @@ export type AssistantState = "created" | "initializing" | "ready" | "shutting_do
 
 const DEFAULT_FALLBACK = "I'm sorry, I couldn't complete that request. Please try again or rephrase it.";
 const SAMPLING_KEYS = ["temperature", "maxTokens", "topP", "stop", "providerOptions"] as const;
-const RUNTIME_IMMUTABLE: readonly string[] = ["plugins"];
+const RUNTIME_IMMUTABLE: readonly string[] = ["plugins", "knowledge"];
 
 /** Everything a run needs, built from one configuration snapshot. Runs keep the snapshot they start with. */
 interface Runtime {
@@ -116,6 +128,53 @@ function pickUi(ui: UiConfig | undefined): UiConfig {
   return out;
 }
 
+export interface UploadDocumentInput {
+  /** File name with its extension. Shown to the user and the model. */
+  readonly name: string;
+  /**
+   * The file's bytes, or a function that reads them once the upload has been authorized. The signal is aborted
+   * when the upload is cancelled, takes longer than `uploads.readTimeoutMs`, or the assistant shuts down.
+   */
+  readonly data: Uint8Array | ((maxBytes: number, signal: AbortSignal) => Promise<Uint8Array>);
+  readonly signal?: AbortSignal | undefined;
+}
+
+/** Base name without control or bidirectional formatting characters, which could disguise a file name. */
+function cleanFileName(name: unknown): string {
+  const base = typeof name === "string" ? (name.split(/[/\\]/).at(-1) ?? "") : "";
+  // eslint-disable-next-line no-control-regex -- removing control characters is the point.
+  const cleaned = base.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "").trim();
+  if (cleaned === "" || cleaned.length > 255) throw new ValidationError("A file name of 1-255 characters is required.", { issues: [{ path: "name", message: "Invalid file name" }] });
+  return cleaned;
+}
+
+/** Reads and writes of the history per deleted document, before giving up on a conversation others keep changing. */
+const MAX_REDACTIONS = 5;
+const READ_TIMEOUT_MS = 60_000;
+
+class UploadTimeoutError extends AssistantError {
+  constructor() {
+    super("The file took too long to arrive. Try again with a faster connection or a smaller file.", { code: "EXECUTION_TIMEOUT", status: 408, retryable: true, expose: true });
+  }
+}
+
+/** Reads the file, giving up in time even if the function ignores its signal: a stalled client must not hold a place. */
+async function readUpload(read: (maxBytes: number, signal: AbortSignal) => Promise<Uint8Array>, policy: UploadPolicy, signal: AbortSignal): Promise<Uint8Array> {
+  throwIfAborted(signal);
+  const deadline = deadlineSignal(policy.readTimeoutMs ?? READ_TIMEOUT_MS, () => new UploadTimeoutError());
+  const combined = anySignal(signal, deadline.signal) ?? deadline.signal;
+  try {
+    return await raceAbort(read(policy.maxFileBytes, combined), combined);
+  } finally {
+    deadline.clear();
+  }
+}
+
+/** Held by whatever changes the messages of a conversation. */
+function conversationLock(scope: Scope, conversationId: string): string {
+  return `${scope.tenantId}\u0000${scope.userId}\u0000${conversationId}`;
+}
+
 const memoryFactSchema = z.object({
   fact: z.string().trim().min(3).max(500).describe("One durable fact or preference about the user, written as a short sentence."),
 });
@@ -125,23 +184,32 @@ export class Assistant<S extends Services = Services, C extends AppContext = App
   #state: AssistantState = "created";
   #runtime: Runtime | undefined;
   #initPromise: Promise<void> | undefined;
+  /** Stops an initialization in progress. */
+  #starting: AbortController | undefined;
   readonly #extraPlugins: AssistantPlugin[] = [];
   readonly #pluginInstructions: { plugin: string; text: string }[] = [];
-  readonly #pluginServices: Services = {};
+  #pluginServices: Services = {};
   readonly #pluginHooks: Hooks[] = [];
   readonly #pluginTools: { tool: AnyTool; source: string }[] = [];
   readonly #runtimeTools = new Map<string, AnyTool>();
   readonly #store: ConversationStore;
   readonly #memoryStore: MemoryStore | undefined;
+  readonly #knowledge: KnowledgeBase | undefined;
   readonly #telemetry: TelemetryEmitter;
   readonly #locks = new KeyedMutex();
   readonly #inflight = new Set<AbortController>();
+  /** Uploads being read or indexed, which hold their file in memory. */
+  #activeUploads = 0;
+  readonly #uploadLimiter: WindowLimiter | undefined;
   #drained: (() => void) | undefined;
 
   constructor(config: AssistantConfig<S, C>) {
     validateAssistantConfig(config);
     this.#config = config;
     this.#store = config.memory?.store ?? new InMemoryStore();
+    this.#knowledge = config.knowledge;
+    const uploadLimit = config.knowledge?.uploads?.rateLimit;
+    if (uploadLimit) this.#uploadLimiter = new WindowLimiter(uploadLimit.max, uploadLimit.windowMs);
     const longTerm = config.memory?.longTerm;
     if (longTerm?.enabled === true) {
       this.#memoryStore = longTerm.store ?? (isMemoryStore(this.#store) ? this.#store : new InMemoryStore());
@@ -171,22 +239,44 @@ export class Assistant<S extends Services = Services, C extends AppContext = App
   /** Resolves the provider, sets up plugins and prepares storage. Safe to call more than once. */
   initialize(): Promise<this> {
     if (this.#state === "shutting_down" || this.#state === "closed") return Promise.reject(new ShuttingDownError());
-    this.#initPromise ??= this.#initialize().catch((error: unknown) => {
-      this.#initPromise = undefined;
-      this.#state = "created";
-      throw error;
-    });
+    if (!this.#initPromise) {
+      const starting = new AbortController();
+      this.#starting = starting;
+      this.#state = "initializing";
+      this.#initPromise = this.#initialize(starting.signal)
+        .catch((error: unknown) => {
+          this.#initPromise = undefined;
+          // Plugins are set up again on the next attempt.
+          this.#pluginTools.length = 0;
+          this.#pluginInstructions.length = 0;
+          this.#pluginHooks.length = 0;
+          this.#pluginServices = {};
+          this.#runtime = undefined;
+          // A shutdown that started in the meantime decides the state.
+          if (!starting.signal.aborted) this.#state = "created";
+          throw error;
+        })
+        .finally(() => {
+          this.#starting = undefined;
+        });
+    }
     return this.#initPromise.then(() => this);
   }
 
-  async #initialize(): Promise<void> {
-    this.#state = "initializing";
+  async #initialize(signal: AbortSignal): Promise<void> {
     const config = this.#config;
     const logger = config.logger ?? silentLogger;
-    for (const plugin of [...(config.plugins ?? []), ...this.#extraPlugins]) await this.#installPlugin(plugin, logger);
+    for (const plugin of [...(config.plugins ?? []), ...this.#extraPlugins]) {
+      await this.#installPlugin(plugin, logger);
+      throwIfAborted(signal);
+    }
     await this.#store.initialize?.();
     if (this.#memoryStore && this.#memoryStore !== (this.#store as unknown)) await this.#memoryStore.initialize?.();
     this.#runtime = await this.#buildRuntime(config);
+    throwIfAborted(signal);
+    // Last: indexing may take a while and call a paid API, so configuration errors surface first.
+    await this.#knowledge?.initialize?.({ logger, signal });
+    throwIfAborted(signal);
     this.#state = "ready";
     logger.info({ assistant: config.name, provider: this.#runtime.provider.name, model: this.#runtime.provider.model, tools: this.#runtime.registry.names() }, "assistant ready");
   }
@@ -232,6 +322,7 @@ export class Assistant<S extends Services = Services, C extends AppContext = App
     if (this.#memoryStore && config.memory?.longTerm?.tool !== false && !registry.has("save_user_memory")) {
       registry.register(this.#memoryTool(this.#memoryStore), "memory");
     }
+    if (this.#knowledge) for (const tool of knowledgeTools(this.#knowledge, resolveLimits(config).maxToolResultChars)) registry.register(tool, "knowledge");
     return registry;
   }
 
@@ -292,7 +383,8 @@ export class Assistant<S extends Services = Services, C extends AppContext = App
 
   async #ready(): Promise<Runtime> {
     if (this.#state === "shutting_down" || this.#state === "closed") throw new ShuttingDownError();
-    if (!this.#runtime) await this.initialize();
+    // `#runtime` exists before initialize() finishes, so the state decides.
+    if (this.#state !== "ready") await this.initialize();
     if (!this.#runtime) throw new AssistantError("Assistant failed to initialize.");
     return this.#runtime;
   }
@@ -363,7 +455,7 @@ export class Assistant<S extends Services = Services, C extends AppContext = App
     try {
       for (const hook of runtime.hooks.beforeRun) await hook(hookContext);
       if (input.conversationId !== undefined) {
-        unlock = await this.#locks.acquire(`${scope.tenantId}\u0000${scope.userId}\u0000${input.conversationId}`, signal);
+        unlock = await this.#locks.acquire(conversationLock(scope, input.conversationId), signal);
       }
       const appContext = await this.#resolveContext(runtime, input, scope);
       const memory = config.memory;
@@ -391,6 +483,7 @@ export class Assistant<S extends Services = Services, C extends AppContext = App
         semantic: memory?.semantic
           ? { memory: memory.semantic.memory, topK: memory.semantic.topK ?? 3, rememberExchanges: memory.semantic.rememberExchanges ?? true }
           : undefined,
+        knowledge: this.#knowledge,
         history: {
           maxMessages: memory?.maxMessages ?? 50,
           maxTokens: memory?.maxHistoryTokens ?? 8_000,
@@ -540,10 +633,195 @@ export class Assistant<S extends Services = Services, C extends AppContext = App
     rename: (principal: Principal | undefined, id: string, title: string): Promise<ConversationRecord | null> =>
       this.#scoped(principal, (scope) => (isSafeId(id) ? this.#store.updateConversation(scope, id, { title }) : Promise.resolve(null))),
     delete: (principal: Principal | undefined, id: string): Promise<boolean> =>
-      this.#scoped(principal, (scope) => (isSafeId(id) ? this.#store.deleteConversation(scope, id) : Promise.resolve(false))),
+      this.#scoped(principal, (scope) => (isSafeId(id) ? this.#deleteConversation(scope, id) : Promise.resolve(false))),
     clear: (principal: Principal | undefined, id: string): Promise<void> =>
       this.#scoped(principal, (scope) => (isSafeId(id) ? this.#store.clearMessages(scope, id) : Promise.resolve())),
   };
+
+  async #deleteConversation(scope: Scope, id: string): Promise<boolean> {
+    const namespace: ConversationNamespace = { kind: "conversation", tenantId: scope.tenantId, userId: scope.userId, conversationId: id };
+    // Documents first: if that fails, the conversation is still there and the delete can be repeated.
+    await this.#knowledge?.deleteConversation(namespace);
+    const deleted = await this.#store.deleteConversation(scope, id);
+    // Again, for an upload that finished in between. One that finishes later finds no conversation and
+    // removes its own document.
+    if (deleted) await this.#knowledge?.deleteConversation(namespace);
+    return deleted;
+  }
+
+  /**
+   * Documents a user attached to a conversation. Requires `knowledge` with uploads enabled. Every method
+   * reports errors by rejecting.
+   */
+  readonly documents = {
+    /** Whether `knowledge` can hold uploads at all. Stays true while uploads are turned off. */
+    supported: (): boolean => this.#knowledge?.uploads !== undefined,
+    /** Whether new files are accepted now. False when the check itself fails, which is logged. */
+    uploadsEnabled: async (): Promise<boolean> => {
+      const policy = this.#knowledge?.uploads;
+      if (!policy) return false;
+      try {
+        // Only a clear yes counts: a setting that is missing or misspelt must not open uploads.
+        if (!policy.enabled) return true;
+        const answer: unknown = await policy.enabled();
+        return answer === true;
+      } catch (error) {
+        this.logger.error(errorFields(error), "checking whether uploads are enabled failed; uploads are refused");
+        return false;
+      }
+    },
+    /** Indexes a file for one conversation, creating the conversation when it does not exist yet. */
+    upload: (principal: Principal, conversationId: string, input: UploadDocumentInput): Promise<DocumentRecord> => this.#uploadDocument(principal, conversationId, input),
+    list: async (principal: Principal, conversationId: string): Promise<readonly DocumentRecord[]> => {
+      const { knowledge } = this.#requireUploads();
+      await this.#ready();
+      return knowledge.listDocuments(this.#documentNamespace(principal, conversationId));
+    },
+    delete: async (principal: Principal, conversationId: string, documentId: string): Promise<boolean> => {
+      const { knowledge } = this.#requireUploads();
+      await this.#ready();
+      const namespace = this.#documentNamespace(principal, conversationId);
+      if (!isSafeId(documentId)) return false;
+      const deleted = await knowledge.deleteDocument(namespace, documentId);
+      // Predefined documents can be cited here too, but are not the user's to delete.
+      if (!deleted && (await knowledge.read({ tenantId: namespace.tenantId }, documentId, { from: 0, maxChars: 1 }))) return false;
+      // Also when the document is already gone, so that a delete that failed halfway can be repeated.
+      const redacted = await this.#redactHistory(namespace, documentId);
+      return deleted || redacted;
+    },
+    /**
+     * The file as the user sent it, if `uploads.fileStore` keeps files; null otherwise. No HTTP route serves it.
+     * If you add one, send it as an attachment with `X-Content-Type-Options: nosniff`: the content is untrusted.
+     */
+    file: async (principal: Principal, conversationId: string, documentId: string): Promise<DocumentFile | null> => {
+      const { knowledge } = this.#requireUploads();
+      await this.#ready();
+      const namespace = this.#documentNamespace(principal, conversationId);
+      return isSafeId(documentId) ? ((await knowledge.getFile?.(namespace, documentId)) ?? null) : null;
+    },
+  };
+
+  /** Takes a deleted document's passages out of the saved messages. True when there were any. */
+  async #redactHistory(namespace: ConversationNamespace, documentId: string): Promise<boolean> {
+    const { tenantId, userId, conversationId } = namespace;
+    const store = this.#store;
+    if (!store.updateMessages) {
+      this.logger.warn({ conversationId }, "the conversation store cannot update messages; passages of a deleted document stay in the history");
+      return false;
+    }
+    const scope: Scope = { tenantId, userId };
+    // Waits for a run in progress, which may still save passages it found before the delete.
+    const release = await this.#locks.acquire(conversationLock(scope, conversationId));
+    try {
+      let changed = false;
+      for (let attempt = 0; attempt < MAX_REDACTIONS; attempt += 1) {
+        const messages = await store.getMessages(scope, conversationId);
+        // Another server may delete a document of this conversation at the same time, and one write can undo the
+        // other. So whoever wrote reads again, and also looks for documents that are gone in the meantime.
+        const deleted = attempt === 0 ? new Set([documentId]) : new Set([documentId, ...(await this.#missingDocuments(namespace, messages))]);
+        const updates = redactDocuments(messages, deleted);
+        const summary = (await store.getConversation(scope, conversationId))?.summary;
+        // Messages that the summary covers but the store no longer keeps may have quoted the document.
+        const forgotten = (messages[0]?.seq ?? Infinity) > 1;
+        // The summary first: a repeated delete finds nothing left to redact once the messages are updated.
+        if (summary && (forgotten || updates.some((update) => update.seq <= summary.throughSeq))) {
+          await store.updateConversation(scope, conversationId, { summary: null });
+          changed = true;
+        }
+        if (updates.length === 0) return changed;
+        await store.updateMessages(scope, conversationId, updates);
+        changed = true;
+      }
+      throw new ConflictError("The conversation is being changed elsewhere. Try to delete the document again.");
+    } finally {
+      release();
+    }
+  }
+
+  /** Documents quoted in the messages that no longer exist. */
+  async #missingDocuments(namespace: ConversationNamespace, messages: readonly StoredMessage[]): Promise<string[]> {
+    const knowledge = this.#knowledge;
+    if (!knowledge) return [];
+    const attached = new Set((await knowledge.listDocuments(namespace)).map((document) => document.id));
+    const others = [...new Set(messages.flatMap((message) => sourcesFromMetadata(message.metadata).map((source) => source.documentId)))].filter((id) => !attached.has(id));
+    const found = await Promise.all(others.map((id) => knowledge.read({ tenantId: namespace.tenantId }, id, { from: 0, maxChars: 1 })));
+    return others.filter((_id, index) => found[index] === null);
+  }
+
+  #requireUploads(): { knowledge: KnowledgeBase; policy: UploadPolicy } {
+    const policy = this.#knowledge?.uploads;
+    if (!this.#knowledge || !policy) throw new AssistantConfigurationError("Documents cannot be uploaded. Set the `uploads` option of createKnowledge().");
+    return { knowledge: this.#knowledge, policy };
+  }
+
+  #documentNamespace(principal: Principal | undefined, conversationId: string): ConversationNamespace {
+    // Callers without a principal share one scope, so their files could leak to each other.
+    if (!principal) throw new ForbiddenError("Documents need an identified user.");
+    if (!isSafeId(conversationId)) throw new ValidationError("Invalid conversation id.", { issues: [{ path: "conversationId", message: "Invalid id" }] });
+    const scope = this.#scope(principal);
+    return { kind: "conversation", tenantId: scope.tenantId, userId: scope.userId, conversationId };
+  }
+
+  async #uploadDocument(principal: Principal, conversationId: string, input: UploadDocumentInput): Promise<DocumentRecord> {
+    const { knowledge, policy } = this.#requireUploads();
+    await this.#ready();
+    const namespace = this.#documentNamespace(principal, conversationId);
+    const name = cleanFileName(input.name);
+    if (!(await this.documents.uploadsEnabled())) throw new ForbiddenError("Document uploads are turned off.");
+    if (policy.authorize && !(await policy.authorize(principal))) throw new ForbiddenError("You may not upload documents.");
+    this.#uploadLimiter?.take(`${namespace.tenantId}\u0000${namespace.userId}`);
+
+    const scope: Scope = { tenantId: namespace.tenantId, userId: namespace.userId };
+    const controller = new AbortController();
+    const signal = anySignal(input.signal, controller.signal) ?? controller.signal;
+    // Uploads count as work in progress, so shutdown() waits for them.
+    this.#inflight.add(controller);
+    let unlock: (() => void) | undefined;
+    let counted = false;
+    try {
+      // One upload at a time per user, before the file is read: the document limit holds within this
+      // process, and one user cannot occupy every parser.
+      unlock = await this.#locks.acquire(`documents\u0000${scope.tenantId}\u0000${scope.userId}`, signal);
+      if ((await knowledge.listDocuments(namespace)).length >= policy.maxDocuments) {
+        throw new ConflictError(`A conversation can have at most ${policy.maxDocuments} documents. Remove one first.`);
+      }
+      if (this.#activeUploads >= (policy.maxConcurrent ?? Infinity)) throw new OverloadedError("Too many documents are being uploaded. Try again shortly.");
+      this.#activeUploads += 1;
+      counted = true;
+      const data = typeof input.data === "function" ? await readUpload(input.data, policy, signal) : input.data;
+      if (data.byteLength > policy.maxFileBytes) throw new PayloadTooLargeError("The file is too large.");
+      const existed = (await this.#store.getConversation(scope, conversationId)) !== null;
+      const document = await knowledge.addDocument(namespace, { name, data, signal });
+      try {
+        await this.#attachToConversation(scope, conversationId, name, existed);
+        // The user cancelled after the file was indexed, and will not see it in the conversation.
+        throwIfAborted(signal);
+      } catch (error) {
+        await knowledge.deleteDocument(namespace, document.id);
+        throw error;
+      }
+      return document;
+    } catch (error) {
+      throw signal.aborted ? abortReason(signal) : error;
+    } finally {
+      if (counted) this.#activeUploads -= 1;
+      unlock?.();
+      this.#inflight.delete(controller);
+      if (this.#inflight.size === 0) this.#drained?.();
+    }
+  }
+
+  /** Makes sure the document's conversation exists, so that deleting the conversation also removes the document. */
+  async #attachToConversation(scope: Scope, conversationId: string, title: string, existed: boolean): Promise<void> {
+    if (await this.#store.getConversation(scope, conversationId)) return;
+    if (existed) throw new NotFoundError("The conversation was deleted.");
+    try {
+      await this.#store.createConversation(scope, { id: conversationId, title: title.length > 80 ? `${cut(title, 77)}…` : title });
+    } catch (error) {
+      // The first message created it in the meantime.
+      if (!(isAssistantError(error) && error.code === "CONFLICT")) throw error;
+    }
+  }
 
   /** Long-term memory management. Requires `memory.longTerm.enabled`. Every method reports errors by rejecting. */
   readonly memory = {
@@ -586,14 +864,18 @@ export class Assistant<S extends Services = Services, C extends AppContext = App
     return redactSecrets(this.#config) as Record<string, unknown>;
   }
 
-  /** The browser-safe configuration served by `/config`. Built from an allowlist. */
-  getPublicConfig(features: { anonymousSessions?: boolean } = {}): PublicAssistantConfig {
+  /**
+   * The browser-safe configuration served by `/config`. Built from an allowlist. Uploads are left out unless
+   * you pass `uploads: await assistant.documents.uploadsEnabled()`, because the check can be asynchronous.
+   */
+  getPublicConfig(features: { anonymousSessions?: boolean; uploads?: boolean } = {}): PublicAssistantConfig {
     const registry = this.#runtime?.registry ?? this.#buildRegistry(this.#config);
     const policy = this.#runtime?.policy ?? {
       permissions: this.#config.toolPolicy?.permissions ?? {},
       allowExecution: this.#config.toolPolicy?.allowExecution ?? true,
       allowSideEffects: this.#config.toolPolicy?.allowSideEffects ?? true,
     };
+    const uploads = features.uploads === true ? this.#knowledge?.uploads : undefined;
     return {
       protocolVersion: PROTOCOL_VERSION,
       name: this.#config.name,
@@ -604,13 +886,14 @@ export class Assistant<S extends Services = Services, C extends AppContext = App
         conversations: true,
         anonymousSessions: features.anonymousSessions === true,
         approvals: registry.list(policy).some((tool) => tool.permission === "approval"),
+        ...(uploads ? { uploads: { maxFileBytes: uploads.maxFileBytes, maxDocuments: uploads.maxDocuments, accept: [...uploads.accept] } } : {}),
       },
     };
   }
 
   /**
    * Validates and applies a partial configuration. Runs already in progress keep their snapshot.
-   * `plugins` and `memory` stores cannot change at runtime.
+   * `plugins`, `knowledge` and `memory` stores cannot change at runtime.
    */
   async updateConfig(patch: Partial<AssistantConfig<S, C>>): Promise<void> {
     for (const key of RUNTIME_IMMUTABLE) {
@@ -631,7 +914,7 @@ export class Assistant<S extends Services = Services, C extends AppContext = App
     }
   }
 
-  /** Number of runs in progress. */
+  /** Number of runs and document uploads in progress. */
   get activeRuns(): number {
     return this.#inflight.size;
   }
@@ -644,6 +927,13 @@ export class Assistant<S extends Services = Services, C extends AppContext = App
     if (this.#state === "closed" || this.#state === "shutting_down") return;
     this.#state = "shutting_down";
     const timeoutMs = options.timeoutMs ?? 10_000;
+    if (this.#initPromise && this.#starting) {
+      this.#starting.abort(new ShuttingDownError());
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      // Whoever called initialize() gets its error.
+      await Promise.race([this.#initPromise.catch(() => undefined), new Promise<void>((resolve) => (timer = setTimeout(resolve, timeoutMs)))]);
+      clearTimeout(timer);
+    }
     if (this.#inflight.size > 0) {
       const drained = new Promise<void>((resolve) => {
         this.#drained = resolve;
@@ -657,7 +947,7 @@ export class Assistant<S extends Services = Services, C extends AppContext = App
         clearTimeout(timer);
       }
     }
-    const logger = this.#runtime?.logger ?? silentLogger;
+    const logger = this.logger;
     const plugins = [...(this.#config.plugins ?? []), ...this.#extraPlugins].reverse();
     const failures: unknown[] = [];
     for (const plugin of plugins) {
@@ -674,6 +964,12 @@ export class Assistant<S extends Services = Services, C extends AppContext = App
     } catch (error) {
       failures.push(error);
       logger.error(errorFields(error), "closing a store failed");
+    }
+    try {
+      await this.#knowledge?.close?.();
+    } catch (error) {
+      failures.push(error);
+      logger.error(errorFields(error), "closing the knowledge base failed");
     }
     this.#telemetry.clear();
     this.#state = "closed";

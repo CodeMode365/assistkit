@@ -6,7 +6,7 @@
  */
 export * from "@assistkit/core";
 
-export { Assistant, createAssistant, type AssistantState, type ListConversationsOptions, type ShutdownOptions } from "./assistant.js";
+export { Assistant, createAssistant, type AssistantState, type ListConversationsOptions, type ShutdownOptions, type UploadDocumentInput } from "./assistant.js";
 export { AssistantStream } from "./stream.js";
 
 export type {
@@ -42,6 +42,7 @@ export {
   SECURITY_POLICY,
   type InstructionBuilder,
   type InstructionInput,
+  type KnowledgeInstructions,
 } from "./engine/instructions.js";
 export { estimateTokens } from "./engine/history.js";
 
@@ -65,6 +66,19 @@ export type {
 } from "./tools/types.js";
 export type { AfterToolCallHook, ApprovalDecision, ApprovalHandler, ApprovalRequest, BeforeToolCallHook, ToolHookContext } from "./tools/executor.js";
 
+export {
+  isKnowledgeBase,
+  type ConversationNamespace,
+  type DocumentFile,
+  type DocumentPassage,
+  type DocumentReadResult,
+  type DocumentRecord,
+  type DocumentUpload,
+  type KnowledgeBase,
+  type KnowledgeScope,
+  type UploadPolicy,
+} from "./knowledge/types.js";
+
 export { createInMemoryStore, InMemoryStore, type InMemoryStoreOptions } from "./memory/in-memory.js";
 export {
   isConversationStore,
@@ -77,6 +91,7 @@ export {
   type ListOptions,
   type MemoryFact,
   type MemoryStore,
+  type MessageUpdate,
   type NewMessage,
   type Page,
   type PendingRun,

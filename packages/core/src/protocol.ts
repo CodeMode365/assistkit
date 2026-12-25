@@ -11,6 +11,9 @@ export const PROTOCOL_VERSION = 1;
 /** Request header that carries an anonymous session token issued by `POST /sessions`. */
 export const SESSION_HEADER = "x-assistkit-session";
 
+/** Request header with the URI-encoded name of a file sent to `POST /conversations/:id/documents`. */
+export const FILENAME_HEADER = "x-assistkit-filename";
+
 export type ThemeMode = "light" | "dark" | "auto";
 export type WidgetPosition = "bottom-right" | "bottom-left" | "top-right" | "top-left";
 
@@ -52,6 +55,15 @@ export interface UiConfig {
   readonly showTimestamps?: boolean | undefined;
 }
 
+/** What the server accepts from the attach button. */
+export interface UploadFeature {
+  readonly maxFileBytes: number;
+  /** Documents per conversation. */
+  readonly maxDocuments: number;
+  /** File extensions with a leading dot, e.g. ".pdf". */
+  readonly accept: readonly string[];
+}
+
 export interface PublicAssistantConfig {
   readonly protocolVersion: number;
   readonly name: string;
@@ -62,6 +74,8 @@ export interface PublicAssistantConfig {
     readonly conversations: boolean;
     readonly anonymousSessions: boolean;
     readonly approvals: boolean;
+    /** Present when users may attach documents to a conversation. */
+    readonly uploads?: UploadFeature | undefined;
   };
 }
 
@@ -72,6 +86,31 @@ export interface ChatRequestBody {
   readonly context?: Readonly<Record<string, unknown>> | undefined;
 }
 
+/** A passage an answer cites. The answer's text refers to it as `[number]`. */
+export interface SourceDTO {
+  readonly number: number;
+  readonly documentId: string;
+  readonly title: string;
+  /** Where in the document, e.g. "Page 3" or a heading. */
+  readonly location?: string | undefined;
+  readonly snippet: string;
+  /** Link to the original, when the developer configured one. */
+  readonly url?: string | undefined;
+}
+
+/** A document the user attached to a conversation. */
+export interface DocumentDTO {
+  readonly id: string;
+  readonly name: string;
+  readonly format: string;
+  readonly bytes: number;
+  readonly createdAt: string;
+}
+
+export interface DocumentListDTO {
+  readonly documents: readonly DocumentDTO[];
+}
+
 export type WireMessageRole = "user" | "assistant";
 
 export interface MessageDTO {
@@ -79,6 +118,8 @@ export interface MessageDTO {
   readonly role: WireMessageRole;
   readonly content: string;
   readonly createdAt: string;
+  /** Passages cited by an assistant message. */
+  readonly sources?: readonly SourceDTO[] | undefined;
 }
 
 export interface ConversationDTO {
@@ -93,6 +134,8 @@ export interface ConversationWithMessagesDTO extends ConversationDTO {
   readonly messages: readonly MessageDTO[];
   /** Tool calls still waiting for the user's decision, so a reloaded page can show them again. */
   readonly pendingApprovals?: readonly ApprovalRequestDTO[] | undefined;
+  /** The user's attached documents. Present when uploads are enabled. */
+  readonly documents?: readonly DocumentDTO[] | undefined;
 }
 
 export interface ConversationListDTO {

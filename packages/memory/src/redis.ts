@@ -8,6 +8,7 @@ import type {
   ListOptions,
   MemoryFact,
   MemoryStore,
+  MessageUpdate,
   NewMessage,
   Page,
   Scope,
@@ -29,6 +30,7 @@ import {
   prepareMessages,
   storageError,
   toJson,
+  withMetadata,
 } from "./shared.js";
 
 /** ioredis (`Redis` or `Cluster`): anything with `call(command, ...args)`. */
@@ -120,6 +122,20 @@ local limit = tonumber(ARGV[2])
 if limit >= 0 then count = math.min(count, limit) end
 if count <= 0 then return {} end
 return redis.call('LRANGE', KEYS[2], -count, -1)`,
+  // ARGV: seq, current item and new item, repeated. An item that has changed meanwhile is left alone.
+  replace: `
+local last = tonumber(redis.call('HGET', KEYS[1], 'lastSeq'))
+if not last then return 0 end
+local length = redis.call('LLEN', KEYS[2])
+local replaced = 0
+for index = 1, #ARGV, 3 do
+  local position = length - 1 - (last - tonumber(ARGV[index]))
+  if position >= 0 and position < length and redis.call('LINDEX', KEYS[2], position) == ARGV[index + 1] then
+    redis.call('LSET', KEYS[2], position, ARGV[index + 2])
+    replaced = replaced + 1
+  end
+end
+return replaced`,
   clear: `${TOUCH}
 if redis.call('EXISTS', KEYS[1]) == 0 then return 0 end
 redis.call('DEL', KEYS[2])
@@ -334,6 +350,23 @@ export class RedisStore implements ConversationStore, MemoryStore {
       .flatMap((raw) => (raw === undefined ? [] : [parseJson(raw) as { seq: number; id: string; role: string; content: string; createdAt: string; extras: unknown }]))
       .filter((row) => row.seq > afterSeq)
       .map((row) => buildMessage(row));
+  }
+
+  async updateMessages(scope: Scope, id: string, updates: readonly MessageUpdate[]): Promise<void> {
+    assertScope(scope);
+    assertId(id);
+    if (updates.length === 0) return;
+    const keys = this.#keys(scope, id);
+    const bySeq = new Map(updates.map((update) => [update.seq, update]));
+    const afterSeq = Math.min(...bySeq.keys()) - 1;
+    const items = asStrings(await this.#script("read", [keys.conversation, keys.messages], [Math.max(afterSeq, 0), -1]));
+    const args = items.flatMap((raw) => {
+      if (raw === undefined) return [];
+      const row = parseJson(raw) as { seq: number; extras: unknown };
+      const update = bySeq.get(row.seq);
+      return update ? [row.seq, raw, JSON.stringify({ ...row, content: update.content, extras: parseJson(withMetadata(row.extras, update.metadata)) ?? null })] : [];
+    });
+    if (args.length > 0) await this.#script("replace", [keys.conversation, keys.messages], args);
   }
 
   async clearMessages(scope: Scope, id: string): Promise<void> {

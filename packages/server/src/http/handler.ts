@@ -1,17 +1,21 @@
 import {
+  abortReason,
   AssistantConfigurationError,
   AssistantError,
   AuthenticationError,
   encodeSSE,
   encodeSSEComment,
+  FILENAME_HEADER,
   isAssistantError,
   NotFoundError,
   PayloadTooLargeError,
   SESSION_HEADER,
+  throwIfAborted,
   toSafeError,
   ValidationError,
 } from "@assistkit/core";
-import type { ConversationListDTO, ConversationWithMessagesDTO, ErrorBody, HealthResponseBody, SessionResponseBody, StreamEvent } from "@assistkit/core";
+import type { ConversationListDTO, ConversationWithMessagesDTO, DocumentListDTO, ErrorBody, HealthResponseBody, SessionResponseBody, StreamEvent } from "@assistkit/core";
+import { TooManyRequestsError } from "../rate-limit.js";
 import { z } from "zod";
 import type { Assistant } from "../assistant.js";
 import { zodIssues } from "../config/schema.js";
@@ -20,7 +24,7 @@ import { errorFields, type Logger } from "../logger.js";
 import type { Principal } from "../scope.js";
 import type { AssistantStream } from "../stream.js";
 import { SessionTokens, type SessionTokenOptions } from "./session.js";
-import { approvalDTO, chatResponse, conversationDTO, messageDTOs, streamEvent, type WireOptions } from "./wire.js";
+import { approvalDTO, chatResponse, conversationDTO, documentDTO, messageDTOs, streamEvent, type WireOptions } from "./wire.js";
 
 export type RouteName =
   | "health"
@@ -31,7 +35,10 @@ export type RouteName =
   | "conversations.list"
   | "conversations.get"
   | "conversations.delete"
-  | "approvals";
+  | "approvals"
+  | "documents.list"
+  | "documents.upload"
+  | "documents.delete";
 
 export interface AuthenticateInput {
   readonly request: Request;
@@ -78,7 +85,7 @@ export interface AssistantHandlerOptions {
   readonly cors?: CorsOptions | undefined;
   /** Called after authentication on every route except health and config. */
   readonly rateLimit?: ((input: RateLimitInput) => RateLimitDecision | Promise<RateLimitDecision>) | undefined;
-  /** Largest accepted request body. Default 256 KiB. */
+  /** Largest accepted JSON request body. Default 256 KiB. Uploads have their own limit, `uploads.maxFileBytes`. */
   readonly maxBodyBytes?: number | undefined;
   /** SSE comment interval while a run streams. Default 15000. */
   readonly heartbeatMs?: number | undefined;
@@ -126,16 +133,8 @@ class MethodNotAllowedError extends AssistantError {
 }
 
 class UnsupportedMediaTypeError extends AssistantError {
-  constructor() {
-    super("Content-Type must be application/json.", { code: "VALIDATION_ERROR", status: 415, expose: true });
-  }
-}
-
-class TooManyRequestsError extends AssistantError {
-  readonly retryAfterMs: number | undefined;
-  constructor(retryAfterMs: number | undefined) {
-    super("Too many requests.", { code: "RATE_LIMITED", status: 429, retryable: true });
-    this.retryAfterMs = retryAfterMs;
+  constructor(expected: string) {
+    super(`Content-Type must be ${expected}.`, { code: "VALIDATION_ERROR", status: 415, expose: true });
   }
 }
 
@@ -146,23 +145,33 @@ function normaliseBasePath(value: string | undefined): string {
   return trimmed;
 }
 
-async function readJson(request: Request, maxBytes: number): Promise<unknown> {
-  if (!/^application\/json\s*(;|$)/i.test(request.headers.get("content-type") ?? "")) throw new UnsupportedMediaTypeError();
+/** Reads the body, giving up as soon as it exceeds `maxBytes`. */
+async function readBytes(request: Request, maxBytes: number, signal: AbortSignal = request.signal): Promise<Uint8Array> {
   const declared = Number(request.headers.get("content-length") ?? "0");
   if (declared > maxBytes) throw new PayloadTooLargeError();
-  if (!request.body) throw new ValidationError("A JSON request body is required.");
+  if (!request.body) throw new ValidationError("A request body is required.");
+  throwIfAborted(signal);
   const reader = request.body.getReader() as ReadableStreamDefaultReader<Uint8Array>;
+  // Ends a read that waits for a stalled client. The stream may already have failed, which the read reports.
+  const onAbort = (): void => void reader.cancel(abortReason(signal)).catch(() => undefined);
+  signal.addEventListener("abort", onAbort, { once: true });
   const chunks: Uint8Array[] = [];
   let size = 0;
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > maxBytes) {
-      await reader.cancel();
-      throw new PayloadTooLargeError();
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      // A cancelled stream looks like one that ended.
+      throwIfAborted(signal);
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel();
+        throw new PayloadTooLargeError();
+      }
+      chunks.push(value);
     }
-    chunks.push(value);
+  } finally {
+    signal.removeEventListener("abort", onAbort);
   }
   const bytes = new Uint8Array(size);
   let offset = 0;
@@ -170,10 +179,25 @@ async function readJson(request: Request, maxBytes: number): Promise<unknown> {
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
+  return bytes;
+}
+
+async function readJson(request: Request, maxBytes: number): Promise<unknown> {
+  if (!/^application\/json\s*(;|$)/i.test(request.headers.get("content-type") ?? "")) throw new UnsupportedMediaTypeError("application/json");
+  const bytes = await readBytes(request, maxBytes);
   try {
     return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as unknown;
   } catch {
     throw new ValidationError("The request body is not valid JSON.");
+  }
+}
+
+/** Header values are ASCII, so the client sends the name URI-encoded. */
+function uploadName(request: Request): string {
+  try {
+    return decodeURIComponent(request.headers.get(FILENAME_HEADER) ?? "");
+  } catch {
+    throw new ValidationError(`The ${FILENAME_HEADER} header is not valid URI encoding.`);
   }
 }
 
@@ -350,7 +374,7 @@ export function createAssistantHandler(assistant: Assistant, options: AssistantH
   async function route(request: Request, path: string): Promise<{ route: RouteName; response: Response } | undefined> {
     const method = request.method.toUpperCase();
     const segments = path.split("/").filter((segment) => segment !== "");
-    const [first, second, third] = segments;
+    const [first, second, third, fourth] = segments;
     const only = (allowed: string): void => {
       if (method !== allowed) throw new MethodNotAllowedError(allowed);
     };
@@ -364,7 +388,8 @@ export function createAssistantHandler(assistant: Assistant, options: AssistantH
     }
     if (segments.length === 1 && first === "config") {
       only("GET");
-      return { route: "config", response: json(200, assistant.getPublicConfig({ anonymousSessions: sessions !== undefined }), corsHeaders(request)) };
+      const uploads = await assistant.documents.uploadsEnabled();
+      return { route: "config", response: json(200, assistant.getPublicConfig({ anonymousSessions: sessions !== undefined, uploads }), corsHeaders(request)) };
     }
     if (segments.length === 1 && first === "sessions") {
       if (!sessions) return undefined;
@@ -409,7 +434,12 @@ export function createAssistantHandler(assistant: Assistant, options: AssistantH
         const limitParam = Number(new URL(request.url).searchParams.get("limit") ?? "100");
         const messages = await assistant.conversations.messages(principal, second, { limit: Math.min(Math.max(Number.isFinite(limitParam) ? limitParam : 100, 1), 500) });
         const pending = record.pending && Date.parse(record.pending.expiresAt) > Date.now() ? record.pending.calls.map((call) => approvalDTO(call, wire)) : [];
-        const body: ConversationWithMessagesDTO = { ...conversationDTO(record), messages: messageDTOs(messages), ...(pending.length > 0 ? { pendingApprovals: pending } : {}) };
+        const body: ConversationWithMessagesDTO = {
+          ...conversationDTO(record),
+          messages: messageDTOs(messages),
+          ...(pending.length > 0 ? { pendingApprovals: pending } : {}),
+          ...(await savedDocuments(principal, second)),
+        };
         return { route: "conversations.get", response: json(200, body, corsHeaders(request)) };
       }
       if (method === "DELETE") {
@@ -437,7 +467,46 @@ export function createAssistantHandler(assistant: Assistant, options: AssistantH
       if (streaming) return { route: "approvals", response: await streamRun(request, run) };
       return { route: "approvals", response: json(200, chatResponse(await run.result(), wire), corsHeaders(request)) };
     }
+    if (first === "conversations" && second !== undefined && third === "documents" && assistant.documents.supported()) {
+      if (segments.length === 3 && method === "GET") {
+        const principal = await principalFor(request, "documents.list");
+        await limit(request, "documents.list", principal);
+        const body: DocumentListDTO = { documents: (await assistant.documents.list(principal, second)).map(documentDTO) };
+        return { route: "documents.list", response: json(200, body, corsHeaders(request)) };
+      }
+      if (segments.length === 3 && method === "POST") {
+        const principal = await principalFor(request, "documents.upload");
+        await limit(request, "documents.upload", principal);
+        // Not a type a plain HTML form can send, so other sites cannot post files with the user's cookies.
+        if (!/^application\/octet-stream\s*(;|$)/i.test(request.headers.get("content-type") ?? "")) throw new UnsupportedMediaTypeError("application/octet-stream");
+        const document = await assistant.documents.upload(principal, second, {
+          name: uploadName(request),
+          data: (maxBytes, signal) => readBytes(request, maxBytes, signal),
+          signal: request.signal,
+        });
+        return { route: "documents.upload", response: json(201, documentDTO(document), corsHeaders(request)) };
+      }
+      if (segments.length === 3) throw new MethodNotAllowedError("GET, POST");
+      if (fourth !== undefined && segments.length === 4) {
+        only("DELETE");
+        const principal = await principalFor(request, "documents.delete");
+        await limit(request, "documents.delete", principal);
+        if (!(await assistant.documents.delete(principal, second, fourth))) throw new NotFoundError("Document not found.");
+        return { route: "documents.delete", response: new Response(null, { status: 204, headers: { ...SECURITY_HEADERS, ...corsHeaders(request) } }) };
+      }
+    }
     return undefined;
+  }
+
+  /** The conversation is readable without its documents, so a failing document store must not hide it. */
+  async function savedDocuments(principal: Principal, conversationId: string): Promise<Pick<ConversationWithMessagesDTO, "documents">> {
+    if (!assistant.documents.supported()) return {};
+    try {
+      return { documents: (await assistant.documents.list(principal, conversationId)).map(documentDTO) };
+    } catch (error) {
+      logger().error({ ...errorFields(error), conversationId }, "listing the documents of a conversation failed");
+      return {};
+    }
   }
 
   const handles = (pathname: string): boolean => basePath === "" || pathname === basePath || pathname.startsWith(`${basePath}/`);
@@ -451,7 +520,7 @@ export function createAssistantHandler(assistant: Assistant, options: AssistantH
         const headers = corsHeaders(request);
         if (cors && headers["access-control-allow-origin"] !== undefined) {
           headers["access-control-allow-methods"] = "GET, POST, DELETE, OPTIONS";
-          headers["access-control-allow-headers"] = ["content-type", "authorization", SESSION_HEADER, ...(cors.allowHeaders ?? [])].join(", ");
+          headers["access-control-allow-headers"] = ["content-type", "authorization", SESSION_HEADER, FILENAME_HEADER, ...(cors.allowHeaders ?? [])].join(", ");
           headers["access-control-max-age"] = String(cors.maxAgeSeconds ?? 600);
         }
         return new Response(null, { status: 204, headers: { ...SECURITY_HEADERS, ...headers } });

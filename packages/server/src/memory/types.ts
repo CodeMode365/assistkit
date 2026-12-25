@@ -24,6 +24,14 @@ export type NewMessage = Omit<StoredMessage, "seq" | "id" | "createdAt"> & {
   readonly createdAt?: string | undefined;
 };
 
+/** Replaces the content and metadata of a saved message. */
+export interface MessageUpdate {
+  readonly seq: number;
+  readonly content: string;
+  /** Undefined removes the metadata. */
+  readonly metadata?: Readonly<Record<string, unknown>> | undefined;
+}
+
 export interface ConversationSummary {
   readonly text: string;
   /** The summary covers every message with `seq <= throughSeq`. */
@@ -113,6 +121,12 @@ export interface ConversationStore {
   /** Appends atomically and assigns consecutive `seq` values. Throws NotFoundError for unknown conversations. */
   appendMessages(scope: Scope, id: string, messages: readonly NewMessage[]): Promise<StoredMessage[]>;
   getMessages(scope: Scope, id: string, options?: GetMessagesOptions): Promise<StoredMessage[]>;
+  /**
+   * Replaces saved messages, found by `seq`, and leaves everything else about them and the conversation
+   * unchanged. Ignores messages that do not exist. Optional: without it, passages of a deleted document stay in
+   * the history of the conversation until that is deleted.
+   */
+  updateMessages?(scope: Scope, id: string, updates: readonly MessageUpdate[]): Promise<void>;
   /** Removes all messages and the summary; keeps the conversation. */
   clearMessages(scope: Scope, id: string): Promise<void>;
 }

@@ -7,6 +7,7 @@ import type {
   ListOptions,
   MemoryFact,
   MemoryStore,
+  MessageUpdate,
   NewMessage,
   Page,
   Scope,
@@ -28,6 +29,7 @@ import {
   storageError,
   toJson,
   type ConversationRow,
+  withMetadata,
 } from "./shared.js";
 
 export type SqliteValue = string | number | bigint | null;
@@ -334,6 +336,23 @@ export class SqliteStore implements ConversationStore, MemoryStore {
       ) as Row[];
       return rows.map(messageRow);
     });
+  }
+
+  async updateMessages(scope: Scope, id: string, updates: readonly MessageUpdate[]): Promise<void> {
+    assertScope(scope);
+    assertId(id);
+    if (updates.length === 0) return;
+    return await this.#run("updateMessages", () =>
+      this.#transaction(() => {
+        const where = "WHERE tenant_id = ? AND user_id = ? AND conversation_id = ? AND seq = ?";
+        const read = this.#statement(`SELECT extras FROM ${this.#table("messages")} ${where}`);
+        const write = this.#statement(`UPDATE ${this.#table("messages")} SET content = ?, extras = ? ${where}`);
+        for (const { seq, content, metadata } of updates) {
+          const row = read.get(scope.tenantId, scope.userId, id, seq) as Row | undefined;
+          if (row) write.run(content, withMetadata(row["extras"], metadata), scope.tenantId, scope.userId, id, seq);
+        }
+      }),
+    );
   }
 
   async clearMessages(scope: Scope, id: string): Promise<void> {

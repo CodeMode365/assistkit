@@ -1,7 +1,9 @@
 import { toSafeError } from "@assistkit/core";
-import type { ApprovalRequestDTO, ChatResponseBody, ConversationDTO, MessageDTO, StreamEvent } from "@assistkit/core";
+import type { ApprovalRequestDTO, ChatResponseBody, ConversationDTO, DocumentDTO, MessageDTO, StreamEvent } from "@assistkit/core";
 import type { AssistantEvent } from "../events.js";
 import type { RunResult } from "../engine/types.js";
+import { sourcesFromMetadata } from "../knowledge/citations.js";
+import type { DocumentRecord } from "../knowledge/types.js";
 import type { ConversationRecord, PendingToolCall, StoredMessage } from "../memory/types.js";
 
 export interface WireOptions {
@@ -31,7 +33,7 @@ export function chatResponse(result: RunResult, options: WireOptions): ChatRespo
     runId: result.runId,
     ...(result.conversationId !== undefined ? { conversationId: result.conversationId } : {}),
     status: result.status,
-    message: { id: result.message.id, role: "assistant", content: result.message.content, createdAt: result.message.createdAt },
+    message: { id: result.message.id, role: "assistant", content: result.message.content, createdAt: result.message.createdAt, ...(result.sources.length > 0 ? { sources: result.sources } : {}) },
     finishReason: result.finishReason,
     ...(result.usage !== undefined ? { usage: result.usage } : {}),
     ...(result.pendingApprovals.length > 0 ? { pendingApprovals: result.pendingApprovals.map((call) => approvalDTO(call, options)) } : {}),
@@ -72,9 +74,13 @@ export function conversationDTO(record: ConversationRecord): ConversationDTO {
 
 /** Only user and assistant text; tool traffic and empty tool-call turns stay on the server. */
 export function messageDTOs(messages: readonly StoredMessage[]): MessageDTO[] {
-  return messages.flatMap((message) =>
-    (message.role === "user" || message.role === "assistant") && message.content !== ""
-      ? [{ id: message.id, role: message.role, content: message.content, createdAt: message.createdAt }]
-      : [],
-  );
+  return messages.flatMap((message) => {
+    if ((message.role !== "user" && message.role !== "assistant") || message.content === "") return [];
+    const sources = message.role === "assistant" ? sourcesFromMetadata(message.metadata) : [];
+    return [{ id: message.id, role: message.role, content: message.content, createdAt: message.createdAt, ...(sources.length > 0 ? { sources } : {}) }];
+  });
+}
+
+export function documentDTO(record: DocumentRecord): DocumentDTO {
+  return { id: record.id, name: record.name, format: record.format, bytes: record.bytes, createdAt: record.createdAt };
 }

@@ -1,5 +1,6 @@
 import { AssistantConfigurationError, isModelProvider, type ValidationIssue } from "@assistkit/core";
 import { z } from "zod";
+import { isKnowledgeBase } from "../knowledge/types.js";
 import { isConversationStore, isMemoryStore } from "../memory/types.js";
 import { isZodSchema } from "../tools/create.js";
 import type { AssistantConfig } from "./types.js";
@@ -201,6 +202,7 @@ export const assistantConfigSchema = z.strictObject({
     })
     .optional(),
   memory: memorySchema.optional(),
+  knowledge: z.custom((value) => isKnowledgeBase(value), { error: "Expected a KnowledgeBase (createKnowledge() from @assistkit/knowledge)" }).optional(),
   limits: limitsSchema.optional(),
   streaming: z.strictObject({ enabled: z.boolean().optional(), heartbeatMs: positiveInt.optional() }).optional(),
   approvals: z.strictObject({ handler: optionalFn("approvals.handler"), timeoutMs: positiveInt.optional() }).optional(),

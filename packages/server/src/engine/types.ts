@@ -1,4 +1,4 @@
-import type { FinishReason, TokenUsage } from "@assistkit/core";
+import type { FinishReason, SourceDTO, TokenUsage } from "@assistkit/core";
 import type { z } from "zod";
 import type { GenerationSettings } from "../config/types.js";
 import type { PendingToolCall } from "../memory/types.js";
@@ -64,6 +64,8 @@ export interface RunResult<T = unknown> {
   /** Parsed structured output when `output` was given. */
   readonly output: T | undefined;
   readonly message: RunMessage;
+  /** Document passages the answer cites as `[number]`. */
+  readonly sources: readonly SourceDTO[];
   readonly toolCalls: readonly ToolCallRecord[];
   readonly pendingApprovals: readonly PendingToolCall[];
   readonly usage: TokenUsage | undefined;

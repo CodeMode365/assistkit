@@ -72,6 +72,13 @@ export function prepareMessages(messages: readonly NewMessage[], now: string): P
   });
 }
 
+/** The extras column with `metadata` replaced (or removed), leaving the other fields as they were. */
+export function withMetadata(extras: unknown, metadata: StoredMessage["metadata"]): string | null {
+  const { metadata: _previous, ...rest } = (parseJson(extras) ?? {}) as MessageExtras;
+  const next: MessageExtras = { ...rest, ...(metadata !== undefined ? { metadata } : {}) };
+  return Object.keys(next).length > 0 ? JSON.stringify(next) : null;
+}
+
 export function buildMessage(row: { seq: number; id: string; role: string; content: string; createdAt: unknown; extras: unknown }): StoredMessage {
   const extras = (parseJson(row.extras) ?? {}) as MessageExtras;
   return {
