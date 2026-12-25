@@ -1,6 +1,6 @@
 {
   "name": "@assistkit/docs-mcp",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "MCP server with the AssistKit documentation and API reference, so AI coding agents can look up how to use AssistKit.",
   "license": "MIT",
   "author": "CodeMode365 (https://github.com/CodeMode365)",

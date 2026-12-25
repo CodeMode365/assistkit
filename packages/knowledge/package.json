@@ -1,6 +1,6 @@
 {
   "name": "@assistkit/knowledge",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Answers from documents for AssistKit: parsing, chunking, embeddings, in-memory and pgvector stores, and chat uploads.",
   "license": "MIT",
   "author": "CodeMode365 (https://github.com/CodeMode365)",

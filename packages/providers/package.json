@@ -1,6 +1,6 @@
 {
   "name": "@assistkit/providers",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Model provider adapters for AssistKit: OpenAI, Anthropic, Google Gemini, OpenRouter, Ollama and any OpenAI-compatible API.",
   "license": "MIT",
   "author": "CodeMode365 (https://github.com/CodeMode365)",

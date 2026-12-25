@@ -1,6 +1,6 @@
 {
   "name": "@assistkit/server",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Server runtime for AssistKit: configuration, agent loop, tools, memory, approvals and the chat API.",
   "license": "MIT",
   "author": "CodeMode365 (https://github.com/CodeMode365)",

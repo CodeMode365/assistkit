@@ -1,6 +1,6 @@
 {
   "name": "@assistkit/memory",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "PostgreSQL, SQLite, Redis and MongoDB conversation and memory stores for AssistKit.",
   "license": "MIT",
   "author": "CodeMode365 (https://github.com/CodeMode365)",

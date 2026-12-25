@@ -1,6 +1,6 @@
 {
   "name": "@assistkit/client",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Browser-safe client for AssistKit: HTTP and SSE streaming, anonymous sessions and a framework-free chat store.",
   "license": "MIT",
   "author": "CodeMode365 (https://github.com/CodeMode365)",

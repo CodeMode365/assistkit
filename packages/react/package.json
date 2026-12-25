@@ -1,6 +1,6 @@
 {
   "name": "@assistkit/react",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "React components and hooks for AssistKit: a drop-in chat widget, building blocks, hooks and theming.",
   "license": "MIT",
   "author": "CodeMode365 (https://github.com/CodeMode365)",
