@@ -373,6 +373,16 @@ describe("where uploads are kept", () => {
     expect(() => diskFileStore({ folder: root, maxBytes: 0 })).toThrow("maxBytes");
   });
 
+  it("counts files that are already there when the folder is a link", async () => {
+    const target = join(folder, "target");
+    await mkdir(join(target, "space"), { recursive: true });
+    await writeFile(join(target, "space", "old"), "12345678");
+    await symlink(target, join(folder, "link"));
+    const store = diskFileStore({ folder: join(folder, "link"), maxBytes: 10 });
+    await expect(store.put(SPACE, { id: "a", name: "a", format: "text", data: bytes("12345") })).rejects.toMatchObject({ code: "OVERLOADED" });
+    await store.put(SPACE, { id: "b", name: "b", format: "text", data: bytes("12") });
+  });
+
   it("counts a file once when it is deleted several times at once", async () => {
     const store = diskFileStore({ folder: join(folder, "files"), maxBytes: 10 });
     const put = (id: string) => store.put(SPACE, { id, name: "a", format: "text", data: bytes("12345") });

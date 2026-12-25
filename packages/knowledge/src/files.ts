@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { lstat, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { AssistantConfigurationError, isSafeId, OverloadedError } from "@assistkit/server";
 import type { ConversationNamespace } from "@assistkit/server";
@@ -96,7 +96,9 @@ export class DiskFileStore implements FileStore {
   }
 
   async #count(): Promise<void> {
-    this.#used = await sizeOf(this.#root);
+    await mkdir(this.#root, { recursive: true, mode: 0o700 });
+    // The folder itself may be a link, for example to another disk. Links inside it are not followed.
+    this.#used = await sizeOf(await realpath(this.#root));
     this.#countedAt = Date.now();
   }
 
