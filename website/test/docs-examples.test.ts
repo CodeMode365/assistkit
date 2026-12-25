@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createMockProvider, type MockResponder, type MockTurn } from "@assistkit/core/testing";
+import { createKnowledge, text } from "@assistkit/knowledge";
 import { createAssistant, createTool } from "@assistkit/server";
 import { createAssistantHandler } from "@assistkit/server/http";
 import { createAssistantClient, createChatStore } from "@assistkit/client";
@@ -110,5 +111,27 @@ describe("Testing guide examples", () => {
     expect(chat.getState().messages.at(-1)?.content).toBe("Echo: Hi");
     chat.destroy();
     await assistant.shutdown();
+  });
+});
+
+describe("Documents guide examples", () => {
+  it("returns the cited source", async () => {
+    const model = createMockProvider({
+      responses: [{ toolCalls: [{ name: "search_documents", arguments: { query: "refunds" } }] }, { content: "Refunds are paid within thirty days [1]." }],
+    });
+    const knowledge = createKnowledge({
+      embedder: { provider: createMockProvider() },
+      sources: [text({ name: "faq.md", url: "/faq", content: "# Refunds\nRefunds are paid within thirty days." })],
+      parsing: { isolation: "inline" }, // the worker file exists only in the built package
+    });
+    const assistant = createAssistant({ name: "test", provider: model, knowledge });
+    const result = await assistant.chat({ message: "How long do refunds take?" });
+    expect(result.sources).toMatchObject([{ number: 1, title: "faq.md", location: "Refunds", url: "/faq" }]);
+    await assistant.shutdown();
+  });
+
+  it("indexes once per deployment and reports what changed", async () => {
+    const knowledge = createKnowledge({ embedder: { provider: createMockProvider() }, sources: [text({ name: "a.md", content: "Hello" })], syncOnInitialize: false, parsing: { isolation: "inline" } });
+    expect(await knowledge.sync()).toEqual({ added: 1, updated: 0, unchanged: 0, removed: 0, failed: [] });
   });
 });

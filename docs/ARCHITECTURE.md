@@ -44,7 +44,7 @@ dependency that justifies a separate install:
 | `@assistkit/server` | Node | `@assistkit/core`, peer `zod@^4` | Assistant runtime, config system, agent loop, tools, plugins, memory interfaces + in-memory stores, sessions, HTTP handler (`/http`), Node bridge (`/node`), built-in tools (`/tools`), OpenTelemetry bridge (`/otel`, optional peer `@opentelemetry/api`) |
 | `@assistkit/providers` | Node (edge-compatible) | `@assistkit/core`; optional peer `@anthropic-ai/sdk` | Adapters: OpenAI, Gemini, OpenRouter, Ollama and any OpenAI-compatible API (fetch-based); Anthropic (official SDK). One subpath per provider, loaded on demand by `createProvider()` |
 | `@assistkit/memory` | Node | `@assistkit/server` (peer) | Redis, PostgreSQL, SQLite, MongoDB stores. The caller passes its own client; no driver is bundled |
-| `@assistkit/knowledge` | Node | `@assistkit/server` (peer) | Loaders, chunking, embeddings, vector stores (in-memory, pgvector, Qdrant), knowledge plugin, semantic memory |
+| `@assistkit/knowledge` | Node | `@assistkit/server` (peer) | Implements the server's `KnowledgeBase` interface: file parsing, chunking, embeddings, in-memory and pgvector stores, predefined documents and uploads. Optional peer `pdfjs-dist` |
 | `@assistkit/client` | Browser + Node | `@assistkit/core` | Browser-safe HTTP + SSE client and a framework-free chat state store |
 | `@assistkit/react` | Browser | `@assistkit/client`, peer `react@>=18` | Provider, widget, components, hooks, theme CSS |
 | `@assistkit/ui` | Browser | `@assistkit/client` | Framework-free `<assistkit-widget>` custom element (Shadow DOM) |
@@ -200,7 +200,7 @@ swallowing). Plugins cannot change tool permissions or the security policy secti
 | Working memory | One run | Process | `ctx.state` (a `Map` on the run context) |
 | Short-term memory | One conversation | `ConversationStore` | message history + rolling summary |
 | Long-term / user memory | Per principal, across conversations | `MemoryStore` | facts (`remember`, `recall`, `forget`) |
-| Semantic memory | Per principal | `SemanticMemory` (in `@assistkit/knowledge`) | embedding search over past content |
+| Semantic memory | Per principal | `SemanticMemory` (no implementation shipped yet) | embedding search over past content |
 
 Every store method takes a `Scope` (`{ tenantId, userId }`) as its first argument. Store keys and SQL
 `WHERE` clauses always include both, so a conversation id from another tenant or user resolves to "not
@@ -266,6 +266,33 @@ loads the cart for `principal.userId`, or checks that the order id in the hint b
 Only the fields selected by `context.expose` (or rendered by `context.render`) reach the model, inside a
 delimited block labelled as data. Tools receive the full `AppContext` and the developer's `services` object;
 they never receive the HTTP request.
+
+### 3.8 Answers from documents
+
+`knowledge` is a config field, not a plugin: plugins cannot add HTTP routes, public config, cleanup when a
+conversation is deleted, or sources on messages. The server defines the `KnowledgeBase` interface and never
+imports `@assistkit/knowledge`.
+
+- The model searches through two built-in tools, `search_documents` and `read_document`. Passages reach it as
+  delimited, untrusted data.
+- Each passage gets a number that is unique within the loaded history. Only cited passages become
+  `sources`, saved in the message metadata. Summaries leave the numbers out, because numbering starts again after one.
+- Deleting an attached document also removes its passages from saved messages, through the optional
+  `ConversationStore.updateMessages`, under the conversation's run lock. That lock is per process, so a run on another
+  instance can still save a passage it found before the delete. Two deletes on different instances are handled: whoever
+  writes reads the messages again and removes what the other write brought back.
+- A passage belongs to a namespace: shared (every tenant, or one) or one conversation (tenant, user and
+  conversation id). Every store method takes the namespace.
+- Each upload is parsed in a child process with a time and memory limit, and indexed within the request, because the
+  SDK owns no background queue. A worker thread is not enough: V8 aborts the whole process when a hostile file makes it
+  exceed certain internal limits. The child reads the file in a thread of its own, so it can still watch the memory.
+- An upload must arrive within `readTimeoutMs`, so stalled requests cannot hold every place.
+- The server owns the upload switch. `UploadPolicy.enabled()` is asked for every upload and every `/config` request, and a
+  failing check, or any answer but `true`, counts as off. React shows the attach button only when `/config` offers uploads.
+- Uploads can have their own index store and a `FileStore` for the original files. Files are deleted before the index entry,
+  so a failed delete leaves the document listed and can be repeated. A store that drops uploads on its own reports them
+  through `KnowledgeStore.onEvict`, and their files are deleted too.
+- Search merges two rankings by position: similarity, and literal matches of codes and numbers in the question.
 
 ## 4. Configuration
 
@@ -369,6 +396,8 @@ Endpoints, relative to the mount path:
 | `GET` | `/conversations/:id` | Conversation and messages |
 | `DELETE` | `/conversations/:id` | Delete a conversation |
 | `POST` | `/conversations/:id/approvals` | Approve or deny pending tool calls |
+| `GET`, `POST` | `/conversations/:id/documents` | List or upload documents (only with uploads enabled) |
+| `DELETE` | `/conversations/:id/documents/:documentId` | Remove a document |
 
 SSE events (`event:` line = `type`, `data:` = JSON):
 `run.started`, `text.delta`, `tool.started`, `tool.completed` (only with `toolEvents: true`),
@@ -587,7 +616,7 @@ written report of what is complete and what is not.
 | 2 | Tool system (validation, permissions, authorization, timeouts, retries, parallelism, budgets); `ConversationStore`/`MemoryStore` interfaces, in-memory stores, contract suite; conversation API; summarisation; `memory` package (Redis, PostgreSQL, SQLite, MongoDB) | Tool-calling runs end to end with the mock provider; budget exhaustion is tested; contract suite passes for all adapters (real Redis/PostgreSQL/MongoDB via Docker, skipped with a notice when unavailable); cross-user and cross-tenant isolation tests pass |
 | 3 | HTTP handler + SSE, Node bridge, sessions; `client` + chat store; `react` components, hooks, theming | Handler tests over real HTTP; client streams from a live handler in tests; React components tested in jsdom; browser bundles contain no `node:` imports or server code |
 | 4 | Plugins; application context + client context schema; authentication hooks; approval workflows (callback and human-in-the-loop resume); `express`, `nestjs` packages; `ui` custom element | Approval resume works across two assistant instances sharing a store; Express and NestJS integration tests over HTTP; untrusted client context cannot change the principal |
-| 5 | `knowledge`: loaders (text, Markdown, directory, URL, optional PDF), chunking, embeddings, in-memory/pgvector/Qdrant stores, knowledge plugin with source attribution, semantic memory | RAG retrieval tests with deterministic embeddings; metadata filters; SSRF tests for the URL loader; directory loader cannot escape its root |
+| 5 | `knowledge`: file parsing (text, Markdown, HTML, CSV, JSON, PDF, Office), directory source, chunking, embeddings, in-memory/pgvector stores, uploads, citations. Deferred: URL loader, Qdrant, semantic memory, OCR | Retrieval tests with deterministic embeddings; store contract with isolation tests; hostile-file tests; directory source cannot escape its root |
 | 6 | Observability events, pino compatibility, OpenTelemetry bridge, cost estimation; security hardening pass; load and concurrency tests; graceful shutdown | Event and span tests; SSRF and isolation test suites; shutdown drains in-flight runs |
 | 7 | README, API reference, guides, ten runnable examples (tested in CI), CI/CD, release workflow with npm provenance, Changesets | Examples run in CI with the mock provider; `pnpm pack` output passes publint and attw |
 

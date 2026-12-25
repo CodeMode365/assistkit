@@ -62,7 +62,7 @@ const UPDATE = `
 await assistant.updateConfig({ behavior: { tone: "professional" } });
 
 console.log(assistant.getConfig());       // apiKey: "[REDACTED]", safe to log
-console.log(assistant.getPublicConfig()); // what GET /config sends to browsers
+console.log(assistant.getPublicConfig()); // what GET /config sends to browsers, except whether uploads are on
 `;
 
 export function Configuration(): ReactNode {
@@ -113,6 +113,7 @@ export function Configuration(): ReactNode {
           { name: "toolPolicy", type: "ToolPolicyConfig", description: <>Override permissions per tool name, or switch off tool execution or side effects for the whole assistant. <Link to="/guides/tools/#policy">Tool policy</Link></> },
           { name: "services", type: "object", description: "Your database clients and domain services, handed to tools as ctx.services." },
           { name: "context", type: "ContextConfig", description: <>Page hints from the browser and trusted app context. <Link to="/guides/identity-and-security/#context">Context</Link></> },
+          { name: "knowledge", type: "KnowledgeBase", description: <>Documents to answer from, and uploads. Fixed after creation. <Link to="/guides/documents/">Documents</Link></> },
           { name: "memory", type: "MemoryConfig", defaultValue: "in-memory store", description: <>Conversation store, history size, long-term facts, summaries. <Link to="/guides/memory/">Memory</Link></> },
           { name: "limits", type: "LimitsConfig", description: <>Budgets per run. See <a href="#limits">limits</a>.</> },
           { name: "streaming", type: "{ enabled, heartbeatMs }", defaultValue: "true, 15000", description: "Whether browsers should stream answers, and how often (in ms) a keep-alive is sent while a stream is quiet." },

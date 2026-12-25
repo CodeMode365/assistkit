@@ -20,6 +20,8 @@ const ENTRIES = {
   "@assistkit/server/testing": "packages/server/src/testing/index.ts",
   "@assistkit/providers": "packages/providers/src/index.ts",
   "@assistkit/memory": "packages/memory/src/index.ts",
+  "@assistkit/knowledge": "packages/knowledge/src/index.ts",
+  "@assistkit/knowledge/testing": "packages/knowledge/src/testing/index.ts",
   "@assistkit/client": "packages/client/src/index.ts",
   "@assistkit/react": "packages/react/src/index.ts",
   "@assistkit/core": "packages/core/src/index.ts",

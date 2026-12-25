@@ -130,9 +130,11 @@ export function BrowserClient(): ReactNode {
       <PropTable
         label="Chat store"
         rows={[
-          { name: "getState()", type: "ChatState", description: "status, conversationId, messages, pendingApprovals, tools, error, loading." },
+          { name: "getState()", type: "ChatState", description: "status, conversationId, messages, pendingApprovals, tools, error, loading, documents." },
           { name: "subscribe(listener)", type: "() => void", description: "Called after every change. Returns an unsubscribe function. Works with React's useSyncExternalStore." },
-          { name: "send(text)", type: "Promise<void>", description: "Sends a message. Never rejects: failures go to state.error. Ignored while a run is active." },
+          { name: "send(text)", type: "Promise<void>", description: "Sends a message. Never rejects: failures go to state.error. Ignored while a run is active or a document uploads." },
+          { name: "attach(file, limits?)", type: "Promise<void>", description: "Uploads a file to this conversation. Never rejects: a failure is shown on the entry in state.documents." },
+          { name: "removeDocument(id)", type: "Promise<void>", description: "Removes a file, or cancels its upload." },
           { name: "stop()", type: "void", description: "Stops the answer. Text received so far is kept." },
           { name: "retry()", type: "Promise<void>", description: "Sends the last message again after an error." },
           { name: "respondToApprovals(decisions)", type: "Promise<void>", description: "Answers pending approvals; the run continues." },

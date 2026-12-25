@@ -108,7 +108,7 @@ export function Packages(): ReactNode {
       <p>Pick what your project uses. The commands update as you choose.</p>
       <InstallPicker />
 
-      <H2 id="overview">The six packages</H2>
+      <H2 id="overview">The seven packages</H2>
       <Table
         label="Packages"
         head={["Package", "Runs on", "What it does", "Guide"]}
@@ -116,6 +116,7 @@ export function Packages(): ReactNode {
           [<code key="p">@assistkit/server</code>, "Server", "The assistant: settings, the model loop, tools, approvals, memory, and the HTTP handler.", <Link key="g" to="/guides/configuration/">Configuration</Link>],
           [<code key="p">@assistkit/providers</code>, "Server", "Adapters for OpenAI, Anthropic, Gemini, OpenRouter, Ollama and OpenAI-compatible APIs.", <Link key="g" to="/guides/providers/">Providers</Link>],
           [<code key="p">@assistkit/memory</code>, "Server", "Conversation and memory stores for PostgreSQL, SQLite, Redis and MongoDB. You pass your own database client.", <Link key="g" to="/guides/memory/">Memory</Link>],
+          [<code key="p">@assistkit/knowledge</code>, "Server", "Answers from documents: reads files, indexes them in memory or pgvector, and handles chat uploads.", <Link key="g" to="/guides/documents/">Documents</Link>],
           [<code key="p">@assistkit/react</code>, "Browser", "The chat widget, its building blocks, hooks and theming.", <Link key="g" to="/guides/react/">React UI</Link>],
           [<code key="p">@assistkit/client</code>, "Browser", "A small HTTP and streaming client and a chat state store, for any framework.", <Link key="g" to="/guides/browser-client/">Browser client</Link>],
           [<code key="p">@assistkit/core</code>, "Both", "Shared types, errors, the wire protocol and the mock provider. Installed for you by the others.", <Link key="g" to="/guides/testing/">Testing</Link>],
@@ -136,6 +137,7 @@ export function Packages(): ReactNode {
           [<code key="i">@assistkit/server/node</code>, "createNodeHandler and toNodeHandler, for Node's http module, Express and Fastify."],
           [<code key="i">@assistkit/server/testing</code>, "Contract test suites for your own stores."],
           [<code key="i">@assistkit/providers</code>, "createProvider and every adapter. Each also has its own path, such as @assistkit/providers/openai."],
+          [<code key="i">@assistkit/knowledge/testing</code>, "The contract test suite for your own document store."],
           [<code key="i">@assistkit/react/styles.css</code>, "The widget's styles. Import once."],
           [<code key="i">@assistkit/core/testing</code>, "createMockProvider, for tests without a model."],
         ]}
@@ -143,13 +145,16 @@ export function Packages(): ReactNode {
 
       <H2 id="requirements">Requirements</H2>
       <ul>
-        <li>Node.js 22 or newer for the server packages.</li>
+        <li>Node.js 22 or newer for the server packages; 22.16 or newer for <code>@assistkit/knowledge</code>.</li>
         <li>
           <code>zod</code> 4 on the server, for tool and settings schemas.
         </li>
         <li>React 18.2 or newer for <code>@assistkit/react</code>.</li>
         <li>
           <code>@anthropic-ai/sdk</code> only if you use Anthropic.
+        </li>
+        <li>
+          <code>pdfjs-dist</code> 6 only if <code>@assistkit/knowledge</code> reads PDF files.
         </li>
         <li>Every package ships ES modules, CommonJS and TypeScript types.</li>
       </ul>

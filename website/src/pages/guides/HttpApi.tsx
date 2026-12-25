@@ -146,9 +146,12 @@ export function HttpApi(): ReactNode {
           [<code key="r">POST /chat</code>, <>Send <code>{"{ message, conversationId?, context? }"}</code> and wait for the answer.</>, <>200 <code>{"{ runId, conversationId, status, message, finishReason, usage, pendingApprovals? }"}</code></>],
           [<code key="r">POST /chat/stream</code>, <>The same, streamed. Send <code>Accept: text/event-stream</code>.</>, <>200 with events. <Link to="/guides/streaming/">Streaming</Link></>],
           [<code key="r">GET /conversations</code>, <>The caller's conversations, newest first. <code>?limit=</code> (1 to 100) and <code>?cursor=</code>.</>, <>200 <code>{"{ conversations, nextCursor? }"}</code></>],
-          [<code key="r">GET /conversations/:id</code>, <>One conversation with its messages (<code>?limit=</code>, up to 500) and pending approvals.</>, "200, or 404"],
+          [<code key="r">GET /conversations/:id</code>, <>One conversation with its messages (<code>?limit=</code>, up to 500), pending approvals and attached documents.</>, "200, or 404"],
           [<code key="r">DELETE /conversations/:id</code>, "Delete a conversation.", "204, or 404"],
           [<code key="r">POST /conversations/:id/approvals</code>, <>Answer approvals: <code>{"{ decisions: [{ toolCallId, approved, reason? }] }"}</code>. Streams with the Accept header.</>, "200 with the rest of the answer"],
+          [<code key="r">POST /conversations/:id/documents</code>, <>Attach a file. The body is the file itself, sent as <code>application/octet-stream</code>, with its URI-encoded name in <code>x-assistkit-filename</code>. Answers 403 while <Link to="/guides/documents/#switch">uploads</Link> are off.</>, <>201 <code>{"{ id, name, format, bytes, createdAt }"}</code> once it can be searched</>],
+          [<code key="r">GET /conversations/:id/documents</code>, "The attached files.", <>200 <code>{"{ documents }"}</code></>],
+          [<code key="r">DELETE /conversations/:id/documents/:documentId</code>, "Remove a file.", "204, or 404"],
         ]}
       />
       <H3 id="errors">Errors</H3>
@@ -164,9 +167,10 @@ export function HttpApi(): ReactNode {
           ["401", <code key="c">UNAUTHORIZED</code>, "No principal: not signed in and no valid session token."],
           ["404", <code key="c">NOT_FOUND</code>, "Unknown path, or a conversation that is not the caller's."],
           ["405", <code key="c">NOT_FOUND</code>, <>Wrong method. The <code>Allow</code> header lists the right one.</>],
+          ["408", <code key="c">EXECUTION_TIMEOUT</code>, <>An upload took longer than <code>uploads.readTimeoutMs</code> to arrive.</>],
           ["409", <code key="c">CONFLICT</code>, "Answering approvals when nothing is waiting."],
-          ["413", <code key="c">PAYLOAD_TOO_LARGE</code>, <>The body is larger than <code>maxBodyBytes</code>.</>],
-          ["415", <code key="c">VALIDATION_ERROR</code>, <>The body is not sent as <code>application/json</code>.</>],
+          ["413", <code key="c">PAYLOAD_TOO_LARGE</code>, <>The body is larger than <code>maxBodyBytes</code>, or an upload than <code>uploads.maxFileBytes</code>.</>],
+          ["415", <code key="c">VALIDATION_ERROR</code>, <>The body is not sent as <code>application/json</code> (uploads: <code>application/octet-stream</code>).</>],
           ["429", <code key="c">RATE_LIMITED</code>, <>Your rate limit said no. <code>Retry-After</code> says when to try again.</>],
           ["503", <code key="c">OVERLOADED</code>, <>Too many runs at once (<code>limits.maxConcurrentRuns</code>).</>],
           ["503", <code key="c">SHUTTING_DOWN</code>, "The server is stopping. Retry against another instance."],

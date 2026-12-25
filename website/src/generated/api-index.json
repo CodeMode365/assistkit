@@ -81,7 +81,7 @@
   "entry": "@assistkit/server",
   "kind": "constant",
   "doc": "",
-  "detail": ": ZodObject<{ configVersion: ZodOptional<ZodLiteral<1>>; name: ZodString; description: ZodOptional<ZodString>; provider: ZodUnion<readonly [...]>; ... 17 more ..."
+  "detail": ": ZodObject<{ configVersion: ZodOptional<ZodLiteral<1>>; name: ZodString; description: ZodOptional<ZodString>; provider: ZodUnion<readonly [...]>; ... 18 more ..."
  },
  {
   "name": "AssistantEvent",
@@ -182,6 +182,13 @@
   "detail": "Fields: principal, scope, clientContext, conversationId."
  },
  {
+  "name": "ConversationNamespace",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "Documents one user attached to one conversation.",
+  "detail": "Fields: kind, tenantId, userId, conversationId."
+ },
+ {
   "name": "ConversationRecord",
   "entry": "@assistkit/server",
   "kind": "interface",
@@ -193,7 +200,7 @@
   "entry": "@assistkit/server",
   "kind": "interface",
   "doc": "Conversation persistence.",
-  "detail": "Fields: initialize, close, createConversation, getConversation, listConversations, updateConversation, deleteConversation, appendMessages, getMessages, clearMessages."
+  "detail": "Fields: initialize, close, createConversation, getConversation, listConversations, updateConversation, deleteConversation, appendMessages, getMessages, updateMessages, and more."
  },
  {
   "name": "ConversationSummary",
@@ -273,6 +280,41 @@
   "detail": "<O = void>(definition: PluginDefinition<O>): (options: O) => AssistantPlugin"
  },
  {
+  "name": "DocumentFile",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "An uploaded file, as the user sent it.",
+  "detail": "Fields: document, data."
+ },
+ {
+  "name": "DocumentPassage",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: documentId, documentName, ordinal, text, location, url, score."
+ },
+ {
+  "name": "DocumentReadResult",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: document, passages, next."
+ },
+ {
+  "name": "DocumentRecord",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: id, name, format, bytes, createdAt, url."
+ },
+ {
+  "name": "DocumentUpload",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: name, data, signal."
+ },
+ {
   "name": "estimateTokens",
   "entry": "@assistkit/server",
   "kind": "function",
@@ -343,6 +385,13 @@
   "detail": "(value: unknown): value is ConversationStore"
  },
  {
+  "name": "isKnowledgeBase",
+  "entry": "@assistkit/server",
+  "kind": "function",
+  "doc": "",
+  "detail": "(value: unknown): value is KnowledgeBase"
+ },
+ {
   "name": "isMemoryStore",
   "entry": "@assistkit/server",
   "kind": "function",
@@ -355,6 +404,27 @@
   "kind": "function",
   "doc": "",
   "detail": "(key: string): boolean"
+ },
+ {
+  "name": "KnowledgeBase",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "Searchable documents.",
+  "detail": "Fields: uploads, onlyFromDocuments, initialize, close, search, read, addDocument, listDocuments, deleteDocument, deleteConversation, and more."
+ },
+ {
+  "name": "KnowledgeInstructions",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "Documents the assistant can answer from.",
+  "detail": "Fields: attached, onlyFromDocuments."
+ },
+ {
+  "name": "KnowledgeScope",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "Whose documents a query may see: shared documents of the tenant, plus one conversation's uploads.",
+  "detail": "Fields: tenantId, conversation."
  },
  {
   "name": "LimitsConfig",
@@ -425,6 +495,13 @@
   "kind": "function",
   "doc": "Deep merge for configuration layers: plain data objects merge recursively; arrays, functions, class instances, objects with function members (providers, stores, loggers, hook sets) and primitives from later layers rep...",
   "detail": "<T extends ConfigLayer>(base: T, ...layers: readonly (Readonly<Record<string, unknown>> | undefined)[]): T"
+ },
+ {
+  "name": "MessageUpdate",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "Replaces the content and metadata of a saved message.",
+  "detail": "Fields: seq, content, metadata."
  },
  {
   "name": "ModelPricing",
@@ -578,7 +655,7 @@
   "entry": "@assistkit/server",
   "kind": "interface",
   "doc": "",
-  "detail": "Fields: runId, conversationId, status, content, output, message, toolCalls, pendingApprovals, usage, estimatedCostUsd, and more."
+  "detail": "Fields: runId, conversationId, status, content, output, message, sources, toolCalls, pendingApprovals, usage, and more."
  },
  {
   "name": "sameScope",
@@ -763,6 +840,20 @@
   "detail": "Fields: title, metadata, summary, pending."
  },
  {
+  "name": "UploadDocumentInput",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: name, data, signal."
+ },
+ {
+  "name": "UploadPolicy",
+  "entry": "@assistkit/server",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: enabled, rateLimit, maxFileBytes, maxDocuments, maxConcurrent, accept, readTimeoutMs, authorize."
+ },
+ {
   "name": "validateAssistantConfig",
   "entry": "@assistkit/server",
   "kind": "function",
@@ -837,7 +928,7 @@
   "entry": "@assistkit/server/http",
   "kind": "type",
   "doc": "",
-  "detail": "= \"approvals\" | \"health\" | \"config\" | \"sessions\" | \"chat\" | \"chat.stream\" | \"conversations.list\" | \"conversations.get\" | \"conversations.delete\""
+  "detail": "= \"approvals\" | \"health\" | \"config\" | \"sessions\" | \"chat\" | \"chat.stream\" | \"conversations.list\" | \"conversations.get\" | \"conversations.delete\" | \"documents.li..."
  },
  {
   "name": "SessionTokenOptions",
@@ -1127,6 +1218,307 @@
   "detail": "= string | number | bigint | null"
  },
  {
+  "name": "createInMemoryKnowledgeStore",
+  "entry": "@assistkit/knowledge",
+  "kind": "function",
+  "doc": "",
+  "detail": "(options?: InMemoryKnowledgeStoreOptions | undefined): InMemoryKnowledgeStore"
+ },
+ {
+  "name": "createKnowledge",
+  "entry": "@assistkit/knowledge",
+  "kind": "function",
+  "doc": "Creates the documents an assistant can answer from.",
+  "detail": "(options: KnowledgeOptions): Knowledge"
+ },
+ {
+  "name": "directory",
+  "entry": "@assistkit/knowledge",
+  "kind": "function",
+  "doc": "Every supported file in a directory.",
+  "detail": "(path: string, options?: DirectorySourceOptions): DocumentSource"
+ },
+ {
+  "name": "DirectorySourceOptions",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: extensions, recursive, url, id, tenantId, maxFileBytes."
+ },
+ {
+  "name": "diskFileStore",
+  "entry": "@assistkit/knowledge",
+  "kind": "function",
+  "doc": "Keeps uploaded files in a folder on this server.",
+  "detail": "(options: DiskFileStoreOptions): DiskFileStore"
+ },
+ {
+  "name": "DiskFileStore",
+  "entry": "@assistkit/knowledge",
+  "kind": "class",
+  "doc": "Keeps files in a folder on this server, readable only by its own user.",
+  "detail": ""
+ },
+ {
+  "name": "DiskFileStoreOptions",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: folder, maxBytes."
+ },
+ {
+  "name": "DocumentSource",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "Where predefined documents come from.",
+  "detail": "Fields: list."
+ },
+ {
+  "name": "EmbedderOptions",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: provider, model, dimensions, batchSize."
+ },
+ {
+  "name": "EvictionListener",
+  "entry": "@assistkit/knowledge",
+  "kind": "type",
+  "doc": "Told which documents a store dropped on its own, to stay within its limits.",
+  "detail": "= (namespace: ConversationNamespace, documentIds: readonly string[]) => void"
+ },
+ {
+  "name": "file",
+  "entry": "@assistkit/knowledge",
+  "kind": "function",
+  "doc": "One file.",
+  "detail": "(path: string, options?: FileSourceOptions): DocumentSource"
+ },
+ {
+  "name": "FileSourceOptions",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: name, url, id, tenantId, maxFileBytes."
+ },
+ {
+  "name": "FileStore",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "Keeps the original files of uploads, for example in S3.",
+  "detail": "Fields: initialize, close, put, get, delete, deleteNamespace."
+ },
+ {
+  "name": "InMemoryKnowledgeStore",
+  "entry": "@assistkit/knowledge",
+  "kind": "class",
+  "doc": "Bounded in-process store that compares the query with every passage.",
+  "detail": ""
+ },
+ {
+  "name": "InMemoryKnowledgeStoreOptions",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: maxUploadedPassages, maxPassagesPerUser."
+ },
+ {
+  "name": "Knowledge",
+  "entry": "@assistkit/knowledge",
+  "kind": "class",
+  "doc": "",
+  "detail": ""
+ },
+ {
+  "name": "KnowledgeNamespace",
+  "entry": "@assistkit/knowledge",
+  "kind": "type",
+  "doc": "",
+  "detail": "= ConversationNamespace | SharedNamespace"
+ },
+ {
+  "name": "KnowledgeOptions",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: embedder, store, sources, syncOnInitialize, uploads, onlyFromDocuments, search, passageChars, parsing."
+ },
+ {
+  "name": "KnowledgeStore",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "Storage for documents, passages and vectors.",
+  "detail": "Fields: initialize, close, onEvict, putDocument, getDocument, listDocuments, listShared, deleteDocument, deleteNamespace, getPassages, and more."
+ },
+ {
+  "name": "NewPassage",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: embedding, ordinal, text, location."
+ },
+ {
+  "name": "OcrFunction",
+  "entry": "@assistkit/knowledge",
+  "kind": "type",
+  "doc": "Text of each page, in order; an empty string for a page without text.",
+  "detail": "= (input: OcrInput) => Promise<readonly string[]>"
+ },
+ {
+  "name": "OcrInput",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: name, data, signal."
+ },
+ {
+  "name": "ParsingOptions",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: isolation, timeoutMs, maxMemoryMb, maxConcurrent, maxWaitMs, maxPages, maxTextChars, maxPassages, maxUnzippedBytes, ocr, and more."
+ },
+ {
+  "name": "PgvectorClient",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "The part of `pg.Pool` (or any compatible client) the store uses.",
+  "detail": "Fields: query."
+ },
+ {
+  "name": "pgvectorSchema",
+  "entry": "@assistkit/knowledge",
+  "kind": "function",
+  "doc": "DDL for `pgvectorStore`.",
+  "detail": "(options: PgvectorSchemaOptions): string"
+ },
+ {
+  "name": "PgvectorSchemaOptions",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: dimensions, schema, tablePrefix."
+ },
+ {
+  "name": "pgvectorStore",
+  "entry": "@assistkit/knowledge",
+  "kind": "function",
+  "doc": "",
+  "detail": "(options: PgvectorStoreOptions): PgvectorStore"
+ },
+ {
+  "name": "PgvectorStore",
+  "entry": "@assistkit/knowledge",
+  "kind": "class",
+  "doc": "Knowledge store on PostgreSQL with the pgvector extension.",
+  "detail": ""
+ },
+ {
+  "name": "PgvectorStoreOptions",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: client, migrate, dimensions, schema, tablePrefix."
+ },
+ {
+  "name": "SearchHit",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: document, score, ordinal, text, location."
+ },
+ {
+  "name": "SearchQuery",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: namespaces, embedding, model, limit."
+ },
+ {
+  "name": "SharedNamespace",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "Predefined documents.",
+  "detail": "Fields: kind, tenantId."
+ },
+ {
+  "name": "SourceDocument",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "One predefined document.",
+  "detail": "Fields: key, name, url, tenantId, read."
+ },
+ {
+  "name": "StoredDocument",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: model, hash, id, name, format, bytes, createdAt, url."
+ },
+ {
+  "name": "StoredFile",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "An uploaded file, as the user sent it.",
+  "detail": "Fields: id, name, format, data."
+ },
+ {
+  "name": "StoredPassage",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: ordinal, text, location."
+ },
+ {
+  "name": "SyncReport",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: added, updated, unchanged, removed, failed."
+ },
+ {
+  "name": "TermQuery",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: terms, namespaces, embedding, model, limit."
+ },
+ {
+  "name": "text",
+  "entry": "@assistkit/knowledge",
+  "kind": "function",
+  "doc": "Text from your own code, for example rows of a database.",
+  "detail": "(options: TextSourceOptions): DocumentSource"
+ },
+ {
+  "name": "TextSourceOptions",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: name, content, url, tenantId."
+ },
+ {
+  "name": "UploadOptions",
+  "entry": "@assistkit/knowledge",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: enabled, store, fileStore, rateLimit, maxFileBytes, maxDocuments, maxConcurrent, maxPassages, readTimeoutMs, authorize."
+ },
+ {
+  "name": "KnowledgeContractApi",
+  "entry": "@assistkit/knowledge/testing",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: describe, it."
+ },
+ {
+  "name": "knowledgeStoreContract",
+  "entry": "@assistkit/knowledge/testing",
+  "kind": "function",
+  "doc": "Verifies a KnowledgeStore implementation, including that no namespace can see another's documents.",
+  "detail": "(name: string, api: KnowledgeContractApi, factory: () => KnowledgeStore | Promise<KnowledgeStore>): void"
+ },
+ {
   "name": "AnonymousOptions",
   "entry": "@assistkit/client",
   "kind": "interface",
@@ -1145,7 +1537,7 @@
   "entry": "@assistkit/client",
   "kind": "interface",
   "doc": "",
-  "detail": "Fields: endpoint, getConfig, health, createSession, sendMessage, streamMessage, respondToApprovals, streamApprovals, conversations."
+  "detail": "Fields: endpoint, getConfig, health, createSession, sendMessage, streamMessage, respondToApprovals, streamApprovals, conversations, documents."
  },
  {
   "name": "AssistantClientOptions",
@@ -1153,6 +1545,20 @@
   "kind": "interface",
   "doc": "",
   "detail": "Fields: endpoint, headers, credentials, fetch, anonymous."
+ },
+ {
+  "name": "AttachLimits",
+  "entry": "@assistkit/client",
+  "kind": "type",
+  "doc": "Checked before anything is sent.",
+  "detail": "= { readonly maxFileBytes?: number | undefined; readonly maxDocuments?: number | undefined; }"
+ },
+ {
+  "name": "ChatDocument",
+  "entry": "@assistkit/client",
+  "kind": "interface",
+  "doc": "A document attached to the current conversation.",
+  "detail": "Fields: id, name, bytes, status, error."
  },
  {
   "name": "ChatError",
@@ -1166,14 +1572,14 @@
   "entry": "@assistkit/client",
   "kind": "interface",
   "doc": "",
-  "detail": "Fields: id, role, content, createdAt, status."
+  "detail": "Fields: id, role, content, createdAt, status, sources."
  },
  {
   "name": "ChatState",
   "entry": "@assistkit/client",
   "kind": "interface",
   "doc": "",
-  "detail": "Fields: status, conversationId, messages, pendingApprovals, tools, error, loading."
+  "detail": "Fields: status, conversationId, messages, pendingApprovals, tools, error, loading, documents."
  },
  {
   "name": "ChatStatus",
@@ -1187,7 +1593,7 @@
   "entry": "@assistkit/client",
   "kind": "interface",
   "doc": "Every member is a plain function that can be passed around without binding.",
-  "detail": "Fields: getState, subscribe, send, stop, retry, respondToApprovals, load, restore, startNew, clearError, and more."
+  "detail": "Fields: getState, subscribe, send, attach, removeDocument, stop, retry, respondToApprovals, load, restore, and more."
  },
  {
   "name": "ChatStoreOptions",
@@ -1246,6 +1652,13 @@
   "detail": "Fields: toolCallId, toolName, status."
  },
  {
+  "name": "UploadFile",
+  "entry": "@assistkit/client",
+  "kind": "type",
+  "doc": "A file to attach: a browser `File`, or any `Blob` with a `name`.",
+  "detail": "= Blob & { readonly name: string; }"
+ },
+ {
   "name": "ApprovalPrompt",
   "entry": "@assistkit/react",
   "kind": "component",
@@ -1271,7 +1684,7 @@
   "entry": "@assistkit/react",
   "kind": "interface",
   "doc": "",
-  "detail": "Fields: client, store, config, configError, ui, labels."
+  "detail": "Fields: client, store, config, configError, refreshConfig, ui, labels."
  },
  {
   "name": "AssistantLabels",
@@ -1365,6 +1778,20 @@
   "detail": ": AssistantLabels"
  },
  {
+  "name": "DocumentList",
+  "entry": "@assistkit/react",
+  "kind": "component",
+  "doc": "The documents attached to this conversation, with their upload state and a remove button.",
+  "detail": "({ documents, className, onRemoved }: DocumentListProps): ReactNode"
+ },
+ {
+  "name": "DocumentListProps",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: documents, className, onRemoved."
+ },
+ {
   "name": "ErrorNotice",
   "entry": "@assistkit/react",
   "kind": "component",
@@ -1433,6 +1860,20 @@
   "kind": "function",
   "doc": "Returns the URL if it is an absolute http, https or mailto URL; otherwise undefined.",
   "detail": "(url: string): string | undefined"
+ },
+ {
+  "name": "SourceList",
+  "entry": "@assistkit/react",
+  "kind": "component",
+  "doc": "The document passages an answer cites.",
+  "detail": "({ sources, className }: SourceListProps): ReactNode"
+ },
+ {
+  "name": "SourceListProps",
+  "entry": "@assistkit/react",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: sources, className."
  },
  {
   "name": "StreamingResponse",
@@ -1523,7 +1964,7 @@
   "entry": "@assistkit/react",
   "kind": "interface",
   "doc": "",
-  "detail": "Fields: isBusy, send, stop, retry, respondToApprovals, startNew, clearError, status, conversationId, messages, and more."
+  "detail": "Fields: isBusy, uploads, isUploading, send, stop, retry, respondToApprovals, startNew, clearError, attach, and more."
  },
  {
   "name": "useConversation",
@@ -1698,7 +2139,7 @@
   "entry": "@assistkit/core",
   "kind": "interface",
   "doc": "",
-  "detail": "Fields: messages, pendingApprovals, id, title, createdAt, updatedAt, metadata."
+  "detail": "Fields: messages, pendingApprovals, documents, id, title, createdAt, updatedAt, metadata."
  },
  {
   "name": "createId",
@@ -1727,6 +2168,20 @@
   "kind": "constant",
   "doc": "",
   "detail": ": RetryPolicy"
+ },
+ {
+  "name": "DocumentDTO",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "A document the user attached to a conversation.",
+  "detail": "Fields: id, name, format, bytes, createdAt."
+ },
+ {
+  "name": "DocumentListDTO",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "",
+  "detail": "Fields: documents."
  },
  {
   "name": "EmbedRequest",
@@ -1776,6 +2231,13 @@
   "kind": "class",
   "doc": "",
   "detail": "Error with code EXECUTION_TIMEOUT, HTTP 504."
+ },
+ {
+  "name": "FILENAME_HEADER",
+  "entry": "@assistkit/core",
+  "kind": "constant",
+  "doc": "Request header with the URI-encoded name of a file sent to `POST /conversations/:id/documents`.",
+  "detail": ": \"x-assistkit-filename\""
  },
  {
   "name": "FinishReason",
@@ -1866,7 +2328,7 @@
   "entry": "@assistkit/core",
   "kind": "interface",
   "doc": "",
-  "detail": "Fields: id, role, content, createdAt."
+  "detail": "Fields: id, role, content, createdAt, sources."
  },
  {
   "name": "MessageRole",
@@ -2093,6 +2555,13 @@
   "detail": "(ms: number, signal?: AbortSignal | undefined): Promise<void>"
  },
  {
+  "name": "SourceDTO",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "A passage an answer cites.",
+  "detail": "Fields: number, documentId, title, location, snippet, url."
+ },
+ {
   "name": "SSEMessage",
   "entry": "@assistkit/core",
   "kind": "interface",
@@ -2224,6 +2693,13 @@
   "kind": "interface",
   "doc": "Presentation settings.",
   "detail": "Fields: title, subtitle, theme, colors, darkColors, fontFamily, fontSize, radius, position, width, and more."
+ },
+ {
+  "name": "UploadFeature",
+  "entry": "@assistkit/core",
+  "kind": "interface",
+  "doc": "What the server accepts from the attach button.",
+  "detail": "Fields: maxFileBytes, maxDocuments, accept."
  },
  {
   "name": "UserMessage",

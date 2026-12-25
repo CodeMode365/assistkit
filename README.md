@@ -13,6 +13,7 @@ client.
 | [`@assistkit/server`](packages/server) | Server runtime: configuration, agent loop, tools, memory, approvals and the chat API. |
 | [`@assistkit/providers`](packages/providers) | Model adapters: OpenAI, Anthropic, Google Gemini, OpenRouter, Ollama and any OpenAI-compatible API. |
 | [`@assistkit/memory`](packages/memory) | PostgreSQL, SQLite, Redis and MongoDB conversation and memory stores. |
+| [`@assistkit/knowledge`](packages/knowledge) | Answers from documents: PDF, Office, HTML, Markdown, CSV and text files, chat uploads, citations, in-memory and pgvector stores. |
 | [`@assistkit/client`](packages/client) | Browser-safe client: HTTP and SSE streaming, anonymous sessions and a framework-free chat store. |
 | [`@assistkit/react`](packages/react) | React components and hooks: a drop-in chat widget, building blocks, hooks and theming. |
 | [`@assistkit/docs-mcp`](packages/docs-mcp) | An MCP server with these docs and the API reference, for AI coding agents. Not needed at runtime. |

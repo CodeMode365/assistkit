@@ -176,11 +176,11 @@ export function ReactUi(): ReactNode {
         label="Hooks"
         head={["Hook", "Gives you"]}
         rows={[
-          [<code key="h">useChat()</code>, "messages, status, isBusy, error, pendingApprovals, tools, send, stop, retry, respondToApprovals, startNew, clearError"],
+          [<code key="h">useChat()</code>, "messages, status, isBusy, error, pendingApprovals, tools, documents, uploads, isUploading, send, stop, retry, respondToApprovals, startNew, clearError, attach, removeDocument"],
           [<code key="h">useAssistantStatus()</code>, "status, isBusy, isStreaming, isAwaitingApproval, error, ready, configError"],
           [<code key="h">useConversation()</code>, "conversationId, messages, pendingApprovals, loading, load, startNew"],
           [<code key="h">useConversations()</code>, "the user's saved conversations: conversations, loading, hasMore, refresh, loadMore, remove"],
-          [<code key="h">useAssistant()</code>, "the client, store, server config, merged ui and labels"],
+          [<code key="h">useAssistant()</code>, "the client, store, server config, merged ui, labels, and refreshConfig() to load the config again"],
         ]}
       />
 
@@ -194,7 +194,9 @@ export function ReactUi(): ReactNode {
           [<code key="c">ChatMessages</code>, "The message list, with welcome message and suggestions when empty."],
           [<code key="c">MessageBubble</code>, "One message."],
           [<code key="c">StreamingResponse</code>, "An answer that is still arriving, with a caret."],
-          [<code key="c">ChatInput</code>, "The text box with send and stop."],
+          [<code key="c">ChatInput</code>, <>The text box with send and stop, and an attach button when <Link to="/guides/documents/#uploads">uploads</Link> are on.</>],
+          [<code key="c">DocumentList</code>, "The files attached to the conversation. ChatInput shows it."],
+          [<code key="c">SourceList</code>, "The passages an answer cites. MessageBubble shows it."],
           [<code key="c">SuggestedQuestions</code>, "The suggestion buttons."],
           [<code key="c">ApprovalPrompt</code>, <>Approve and Deny buttons for <Link to="/guides/approvals/">approvals</Link>.</>],
           [<code key="c">ErrorNotice</code>, "The error line with Try again."],

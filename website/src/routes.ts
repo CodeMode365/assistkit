@@ -10,6 +10,7 @@ import { Tools } from "./pages/guides/Tools";
 import { Approvals } from "./pages/guides/Approvals";
 import { Streaming } from "./pages/guides/Streaming";
 import { Memory } from "./pages/guides/Memory";
+import { Documents } from "./pages/guides/Documents";
 import { Security } from "./pages/guides/Security";
 import { HttpApi } from "./pages/guides/HttpApi";
 import { PluginsHooks } from "./pages/guides/PluginsHooks";
@@ -147,6 +148,16 @@ export const PAGES: readonly PageDef[] = [
     component: Memory,
   },
   {
+    path: "/guides/documents/",
+    file: "guides/Documents.tsx",
+    title: "Answers from documents",
+    nav: "Documents",
+    section: "Build the server",
+    description: "Answer questions from your own files and from files users attach, with a source for every answer.",
+    level: "Intermediate",
+    component: Documents,
+  },
+  {
     path: "/guides/identity-and-security/",
     file: "guides/Security.tsx",
     title: "Identity and security",
@@ -233,7 +244,7 @@ export const PAGES: readonly PageDef[] = [
     file: "reference/Packages.tsx",
     title: "Packages",
     section: "Reference",
-    description: "The six AssistKit packages, where each one runs, and what to install for your project.",
+    description: "The seven AssistKit packages, where each one runs, and what to install for your project.",
     component: Packages,
   },
   {
