@@ -34,8 +34,8 @@ for await (const event of client.streamMessage({ message: "Where is my order?", 
 | `anonymous` | `true` | Use anonymous sessions when the server allows them. `{ storage, storageKey }` chooses where the token is kept; `false` turns them off |
 
 Methods: `getConfig`, `health`, `createSession`, `sendMessage` (JSON answer), `streamMessage` (async
-iterable of stream events), `respondToApprovals`, `streamApprovals`, and `conversations.list`, `.get`,
-`.delete`. Each accepts `{ signal }` to cancel.
+iterable of stream events), `respondToApprovals`, `streamApprovals`, `conversations.list`, `.get`,
+`.delete`, and `documents.upload`, `.list`, `.delete` for files attached to a conversation. Each accepts `{ signal }` to cancel.
 
 Failures are thrown as `AssistantError` with a `code` (`UNAUTHORIZED`, `VALIDATION_ERROR`,
 `RATE_LIMITED`, `NETWORK_ERROR`, ...), a message that is safe to show, `retryable`, and `retryAfterMs`
@@ -72,10 +72,10 @@ await store.send("Hello"); // never rejects: failures land in state.error
 
 State: `status` (`idle`, `submitting`, `streaming`, `awaiting_approval`, `error`), `conversationId`,
 `messages` (each `complete`, `streaming`, `stopped` or `error`), `pendingApprovals`, running `tools`,
-`error` and `loading`.
+`error`, `loading` and attached `documents`. Answers from documents carry `message.sources`.
 
-Actions: `send`, `stop` (keeps the partial answer), `retry`, `respondToApprovals`, `load`, `restore`,
-`startNew`, `clearError`, `destroy`.
+Actions: `send`, `stop` (keeps the partial answer), `retry`, `respondToApprovals`, `attach(file)`, `removeDocument(id)`,
+`load`, `restore`, `startNew`, `clearError`, `destroy`.
 
 | Option | Default | Meaning |
 | --- | --- | --- |

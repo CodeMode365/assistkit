@@ -1,10 +1,12 @@
-import { AssistantError, isAbortError, isAssistantError, isStreamEvent, NetworkError, OperationAbortedError, readSSE, SESSION_HEADER } from "@assistkit/core";
+import { AssistantError, FILENAME_HEADER, isAbortError, isAssistantError, isStreamEvent, NetworkError, OperationAbortedError, readSSE, SESSION_HEADER } from "@assistkit/core";
 import type {
   ApprovalDecisionBody,
   ChatRequestBody,
   ChatResponseBody,
   ConversationListDTO,
   ConversationWithMessagesDTO,
+  DocumentDTO,
+  DocumentListDTO,
   ErrorCode,
   HealthResponseBody,
   PublicAssistantConfig,
@@ -52,6 +54,9 @@ export interface ApprovalDecision {
   readonly reason?: string | undefined;
 }
 
+/** A file to attach: a browser `File`, or any `Blob` with a `name`. */
+export type UploadFile = Blob & { readonly name: string };
+
 export interface AssistantClient {
   readonly endpoint: string;
   getConfig(options?: RequestOptions): Promise<PublicAssistantConfig>;
@@ -67,6 +72,23 @@ export interface AssistantClient {
     get(id: string, options?: RequestOptions & { readonly limit?: number | undefined }): Promise<ConversationWithMessagesDTO>;
     delete(id: string, options?: RequestOptions): Promise<void>;
   };
+  /** Documents attached to one conversation. The server must have uploads enabled (`features.uploads` in the config). */
+  readonly documents: {
+    /** Resolves once the document can be searched. Creates the conversation if it does not exist yet. */
+    upload(conversationId: string, file: UploadFile, options?: RequestOptions): Promise<DocumentDTO>;
+    list(conversationId: string, options?: RequestOptions): Promise<DocumentListDTO>;
+    delete(conversationId: string, documentId: string, options?: RequestOptions): Promise<void>;
+  };
+}
+
+interface RequestInitOptions {
+  readonly method: string;
+  /** Sent as JSON. */
+  readonly body?: unknown;
+  /** Sent as is, instead of `body`. */
+  readonly file?: UploadFile | undefined;
+  readonly accept?: string | undefined;
+  readonly signal?: AbortSignal | undefined;
 }
 
 const ERROR_CODES: ReadonlySet<string> = new Set<ErrorCode>([
@@ -94,6 +116,11 @@ const ERROR_CODES: ReadonlySet<string> = new Set<ErrorCode>([
   "SHUTTING_DOWN",
   "INTERNAL_ERROR",
 ]);
+
+/** Replaces unpaired surrogates, which `encodeURIComponent` refuses. */
+function wellFormed(text: string): string {
+  return text.replace(/\p{Surrogate}/gu, "\uFFFD");
+}
 
 function memoryStorage(): StorageLike {
   const values = new Map<string, string>();
@@ -193,16 +220,18 @@ export function createAssistantClient(options: AssistantClientOptions): Assistan
     return sessionRequest;
   }
 
-  async function request(path: string, init: { method: string; body?: unknown; accept?: string; signal?: AbortSignal | undefined }): Promise<Response> {
+  async function request(path: string, init: RequestInitOptions): Promise<Response> {
     const send = async (): Promise<Response> =>
       fetchImpl(`${endpoint}${path}`, {
         method: init.method,
         headers: await headers({
           accept: init.accept ?? "application/json",
           ...(init.body !== undefined ? { "content-type": "application/json" } : {}),
+          // Header values are Latin-1 only, so the name is URI-encoded.
+          ...(init.file ? { "content-type": "application/octet-stream", [FILENAME_HEADER]: encodeURIComponent(wellFormed(init.file.name)) } : {}),
         }),
         credentials: options.credentials ?? "same-origin",
-        ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+        ...(init.file ? { body: init.file } : init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
         ...(init.signal ? { signal: init.signal } : {}),
       });
     try {
@@ -218,7 +247,7 @@ export function createAssistantClient(options: AssistantClientOptions): Assistan
     }
   }
 
-  async function getJson<T>(path: string, init: { method: string; body?: unknown; signal?: AbortSignal | undefined }): Promise<T> {
+  async function getJson<T>(path: string, init: RequestInitOptions): Promise<T> {
     const response = await request(path, init);
     try {
       return (await response.json()) as T;
@@ -291,6 +320,15 @@ export function createAssistantClient(options: AssistantClientOptions): Assistan
         }),
       delete: async (id, deleteOptions = {}) => {
         await request(`/conversations/${encode(id)}`, { method: "DELETE", signal: deleteOptions.signal });
+      },
+    },
+    documents: {
+      upload: (conversationId, file, uploadOptions = {}) =>
+        getJson<DocumentDTO>(`/conversations/${encode(conversationId)}/documents`, { method: "POST", file, signal: uploadOptions.signal }),
+      list: (conversationId, listOptions = {}) =>
+        getJson<DocumentListDTO>(`/conversations/${encode(conversationId)}/documents`, { method: "GET", signal: listOptions.signal }),
+      delete: async (conversationId, documentId, deleteOptions = {}) => {
+        await request(`/conversations/${encode(conversationId)}/documents/${encode(documentId)}`, { method: "DELETE", signal: deleteOptions.signal });
       },
     },
   };

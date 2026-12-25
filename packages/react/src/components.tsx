@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type SyntheticEvent, type KeyboardEvent, type ReactNode } from "react";
-import type { ApprovalRequestDTO, ChatError, ChatMessage, ToolActivity } from "@assistkit/client";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type ComponentType, type SyntheticEvent, type KeyboardEvent, type ReactNode } from "react";
+import type { ApprovalRequestDTO, ChatDocument, ChatError, ChatMessage, SourceDTO, ToolActivity } from "@assistkit/client";
 import { useAssistant } from "./context.js";
 import { useChat } from "./hooks.js";
-import { Markdown } from "./markdown.js";
+import { Markdown, safeHref } from "./markdown.js";
 import { ThemeRoot } from "./theme.js";
 
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -27,6 +27,7 @@ const ICONS = {
   send: "M4 12l16-8-6 16-2-7-8-1z",
   stop: "M7 7h10v10H7z",
   plus: "M12 5v14M5 12h14",
+  attach: "M20 11.5l-8.2 8.2a5 5 0 0 1-7-7L13 4.5a3.3 3.3 0 0 1 4.7 4.7l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.5",
 };
 
 /* ------------------------------------------------------------------ building blocks */
@@ -65,6 +66,50 @@ export function StreamingResponse({ content, streaming = false, className }: Str
   );
 }
 
+/** A source link may be a page on this site ("/pricing") or an absolute http(s) URL. */
+function sourceHref(url: string | undefined): string | undefined {
+  if (url === undefined) return undefined;
+  if (/^\/(?![/\\])/.test(url)) return url;
+  return /^https?:/i.test(url) ? safeHref(url) : undefined;
+}
+
+export interface SourceListProps {
+  readonly sources: readonly SourceDTO[];
+  readonly className?: string | undefined;
+}
+
+/** The document passages an answer cites. Each one opens to show the passage. */
+export function SourceList({ sources, className }: SourceListProps): ReactNode {
+  const { labels } = useAssistant();
+  if (sources.length === 0) return null;
+  return (
+    <div className={cx("ak-sources", className)}>
+      <p className="ak-sources-title">{labels.sources}</p>
+      <ul className="ak-sources-list" aria-label={labels.sources}>
+        {sources.map((source) => {
+          const href = sourceHref(source.url);
+          return (
+            <li key={source.number}>
+              <details className="ak-source">
+                <summary>
+                  [{source.number}] {source.title}
+                  {source.location !== undefined && <span className="ak-source-location"> · {source.location}</span>}
+                </summary>
+                {source.snippet !== "" && <p className="ak-source-snippet">{source.snippet}</p>}
+                {href !== undefined && (
+                  <a href={href} target="_blank" rel="noopener noreferrer">
+                    {labels.openSource}
+                  </a>
+                )}
+              </details>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 export interface MessageBubbleProps {
   readonly message: ChatMessage;
   readonly className?: string | undefined;
@@ -86,6 +131,7 @@ export function MessageBubble({ message, className, showTimestamp }: MessageBubb
       {avatar !== undefined && <img className="ak-avatar" src={avatar} alt="" width={28} height={28} />}
       <div className="ak-bubble">
         {message.role === "user" ? <p className="ak-user-text">{message.content}</p> : <StreamingResponse content={message.content} streaming={message.status === "streaming"} />}
+        {message.sources !== undefined && <SourceList sources={message.sources} />}
         {message.status === "stopped" && <span className="ak-note">{labels.stopped}</span>}
         {message.status === "error" && <span className="ak-note">{labels.incomplete}</span>}
         {timestamps && (
@@ -106,14 +152,14 @@ export interface SuggestedQuestionsProps {
 /** Buttons that send a prepared question. Defaults to the configured `ui.suggestedQuestions`. */
 export function SuggestedQuestions({ questions, className }: SuggestedQuestionsProps): ReactNode {
   const { ui, labels } = useAssistant();
-  const { send, isBusy } = useChat();
+  const { send, isBusy, isUploading } = useChat();
   const items = questions ?? ui.suggestedQuestions ?? [];
   if (items.length === 0) return null;
   return (
     <ul className={cx("ak-suggestions", className)} aria-label={labels.suggestions}>
       {items.map((question) => (
         <li key={question}>
-          <button type="button" className="ak-chip" disabled={isBusy} onClick={() => void send(question)}>
+          <button type="button" className="ak-chip" disabled={isBusy || isUploading} onClick={() => void send(question)}>
             {question}
           </button>
         </li>
@@ -184,7 +230,7 @@ export function ErrorNotice({ error, className }: ErrorNoticeProps): ReactNode {
     <div className={cx("ak-error", className)} role="alert">
       <span className="ak-error-text">{shown.message}</span>
       {shown.retryable && (
-        <button type="button" className="ak-button" onClick={() => void chat.retry()}>
+        <button type="button" className="ak-button" disabled={chat.isUploading} onClick={() => void chat.retry()}>
           {labels.retry}
         </button>
       )}
@@ -192,6 +238,54 @@ export function ErrorNotice({ error, className }: ErrorNoticeProps): ReactNode {
         <Icon path={ICONS.close} />
       </button>
     </div>
+  );
+}
+
+export interface DocumentListProps {
+  /** Defaults to the current conversation's documents. */
+  readonly documents?: readonly ChatDocument[] | undefined;
+  readonly className?: string | undefined;
+  /** Called after the user removes a document, so the parent can move focus. */
+  readonly onRemoved?: (() => void) | undefined;
+}
+
+/** The documents attached to this conversation, with their upload state and a remove button. */
+export function DocumentList({ documents, className, onRemoved }: DocumentListProps): ReactNode {
+  const { labels } = useAssistant();
+  const chat = useChat();
+  const items = documents ?? chat.documents;
+  if (items.length === 0) return null;
+  return (
+    <ul className={cx("ak-documents", className)} aria-label={labels.documents}>
+      {items.map((document) => (
+        <li key={document.id} className="ak-document" data-status={document.status}>
+          <span className="ak-document-name" title={document.name}>
+            {document.name}
+          </span>
+          {document.status === "uploading" && (
+            <span className="ak-document-note" role="status">
+              {labels.uploading}…
+            </span>
+          )}
+          {document.error && (
+            <span className="ak-document-note" role="alert">
+              {document.error.message}
+            </span>
+          )}
+          <button
+            type="button"
+            className="ak-icon-button ak-document-remove"
+            aria-label={`${labels.removeDocument} ${document.name}`}
+            onClick={() => {
+              void chat.removeDocument(document.id);
+              onRemoved?.();
+            }}
+          >
+            <Icon path={ICONS.close} />
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -203,12 +297,16 @@ export interface ChatInputProps {
   readonly autoFocus?: boolean | undefined;
 }
 
-/** A growing text box. Enter sends, Shift+Enter adds a line; a Stop button replaces Send while answering. */
+/**
+ * A growing text box. Enter sends, Shift+Enter adds a line; a Stop button replaces Send while
+ * answering. Shows an attach button when the server has uploads enabled.
+ */
 export function ChatInput({ className, placeholder, maxLength = 4_000, autoFocus = false }: ChatInputProps): ReactNode {
   const { ui, labels } = useAssistant();
-  const { send, stop, isBusy } = useChat();
+  const { send, stop, isBusy, uploads, isUploading, attach } = useChat();
   const [text, setText] = useState("");
   const area = useRef<HTMLTextAreaElement>(null);
+  const filePicker = useRef<HTMLInputElement>(null);
   const inputId = useId();
 
   useIsomorphicLayoutEffect(() => {
@@ -224,7 +322,7 @@ export function ChatInput({ className, placeholder, maxLength = 4_000, autoFocus
 
   const submit = (event?: SyntheticEvent): void => {
     event?.preventDefault();
-    if (isBusy || text.trim() === "") return;
+    if (isBusy || isUploading || text.trim() === "") return;
     const message = text;
     setText("");
     void send(message);
@@ -234,8 +332,24 @@ export function ChatInput({ className, placeholder, maxLength = 4_000, autoFocus
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) submit(event);
   };
 
+  const onPick = (event: ChangeEvent<HTMLInputElement>): void => {
+    for (const file of event.target.files ?? []) void attach(file);
+    // Lets the user pick the same file again after removing it.
+    event.target.value = "";
+    area.current?.focus();
+  };
+
   return (
     <form className={cx("ak-input", className)} onSubmit={submit}>
+      <DocumentList onRemoved={() => area.current?.focus()} />
+      {uploads && (
+        <>
+          <input ref={filePicker} type="file" hidden multiple accept={uploads.accept.join(",")} onChange={onPick} />
+          <button type="button" className="ak-icon-button" aria-label={labels.attachDocument} title={labels.attachDocument} onClick={() => filePicker.current?.click()}>
+            <Icon path={ICONS.attach} />
+          </button>
+        </>
+      )}
       <label htmlFor={inputId} className="ak-visually-hidden">
         {labels.messageInput}
       </label>
@@ -255,7 +369,7 @@ export function ChatInput({ className, placeholder, maxLength = 4_000, autoFocus
           <Icon path={ICONS.stop} />
         </button>
       ) : (
-        <button type="submit" className="ak-icon-button ak-send" aria-label={labels.send} disabled={text.trim() === ""}>
+        <button type="submit" className="ak-icon-button ak-send" aria-label={labels.send} disabled={isUploading || text.trim() === ""}>
           <Icon path={ICONS.send} />
         </button>
       )}
@@ -363,7 +477,7 @@ export interface HeaderProps {
 /** Title, subtitle, logo, a "new conversation" button and an optional close button. */
 export function Header({ className, onClose, titleId }: HeaderProps): ReactNode {
   const { ui, config, labels } = useAssistant();
-  const { startNew, messages } = useChat();
+  const { startNew, messages, documents } = useChat();
   const logo = ui.logoUrl ?? ui.avatarUrl;
   return (
     <header className={cx("ak-header", className)}>
@@ -374,7 +488,7 @@ export function Header({ className, onClose, titleId }: HeaderProps): ReactNode 
         </h2>
         {ui.subtitle !== undefined && <p className="ak-subtitle">{ui.subtitle}</p>}
       </div>
-      <button type="button" className="ak-icon-button" aria-label={labels.newConversation} title={labels.newConversation} onClick={startNew} disabled={messages.length === 0}>
+      <button type="button" className="ak-icon-button" aria-label={labels.newConversation} title={labels.newConversation} onClick={startNew} disabled={messages.length === 0 && documents.length === 0}>
         <Icon path={ICONS.plus} />
       </button>
       {onClose && (

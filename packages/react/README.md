@@ -94,7 +94,9 @@ function MiniChat() {
 ```
 
 - `useChat()`: messages, status, pending approvals, error, and `send`, `stop`, `retry`,
-  `respondToApprovals`, `startNew`, `clearError`.
+  `respondToApprovals`, `startNew`, `clearError`. With uploads enabled on the server: `documents`, `uploads`,
+  `isUploading`, `attach(file)` and `removeDocument(id)`. The attach button follows the server's setting; call
+  `useAssistant().refreshConfig()` to check it at once.
 - `useConversation()`: the current conversation id and messages, `load(id)` and `startNew()`.
 - `useConversations()`: the user's saved conversations with `refresh`, `loadMore` and `remove`.
 - `useAssistantStatus()`: `status`, `isBusy`, `isStreaming`, `isAwaitingApproval`, `ready`, errors.

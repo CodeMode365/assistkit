@@ -18,9 +18,11 @@ export {
   AssistantWindow,
   ChatInput,
   ChatMessages,
+  DocumentList,
   ErrorNotice,
   Header,
   MessageBubble,
+  SourceList,
   StreamingResponse,
   SuggestedQuestions,
   TypingIndicator,
@@ -32,9 +34,11 @@ export type {
   AssistantWindowProps,
   ChatInputProps,
   ChatMessagesProps,
+  DocumentListProps,
   ErrorNoticeProps,
   HeaderProps,
   MessageBubbleProps,
+  SourceListProps,
   StreamingResponseProps,
   SuggestedQuestionsProps,
   TypingIndicatorProps,
@@ -42,4 +46,4 @@ export type {
 export { Markdown, renderMarkdown, safeHref, type MarkdownProps } from "./markdown.js";
 export { themeStyle, ThemeRoot, usePrefersDark, type ThemeRootProps } from "./theme.js";
 export { createAssistantClient, createChatStore } from "@assistkit/client";
-export type { AssistantClient, ChatMessage, ChatState, ChatStatus, PublicAssistantConfig, UiConfig } from "@assistkit/client";
+export type { AssistantClient, ChatDocument, ChatMessage, ChatState, ChatStatus, PublicAssistantConfig, SourceDTO, UiConfig, UploadFeature } from "@assistkit/client";

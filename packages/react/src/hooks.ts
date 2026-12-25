@@ -1,16 +1,23 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { ApprovalDecision, ChatError, ChatState, ConversationDTO } from "@assistkit/client";
+import type { ApprovalDecision, ChatError, ChatState, ConversationDTO, UploadFeature, UploadFile } from "@assistkit/client";
 import { useAssistant } from "./context.js";
 
 export interface UseChatResult extends ChatState {
   /** True while a message is being sent or answered. */
   readonly isBusy: boolean;
+  /** What users may attach. Undefined when the server has uploads turned off, or while its config loads. */
+  readonly uploads: UploadFeature | undefined;
+  /** True while a document is uploading. Messages cannot be sent until it finishes. */
+  readonly isUploading: boolean;
   readonly send: (text: string) => Promise<void>;
   readonly stop: () => void;
   readonly retry: () => Promise<void>;
   readonly respondToApprovals: (decisions: readonly ApprovalDecision[]) => Promise<void>;
   readonly startNew: () => void;
   readonly clearError: () => void;
+  /** Attaches a document to this conversation. Failures appear in `documents`. */
+  readonly attach: (file: UploadFile) => Promise<void>;
+  readonly removeDocument: (id: string) => Promise<void>;
 }
 
 function useChatState(): ChatState {
@@ -20,10 +27,23 @@ function useChatState(): ChatState {
 
 /** Chat state and actions of the current conversation. */
 export function useChat(): UseChatResult {
-  const { store } = useAssistant();
+  const { store, config, refreshConfig } = useAssistant();
   const state = useChatState();
+  const uploads = config?.features.uploads;
+  const attach = useCallback(
+    async (file: UploadFile) => {
+      await store.attach(file, uploads);
+      // The server may have turned uploads off since the config was loaded.
+      if (store.getState().documents.some((document) => document.error?.code === "FORBIDDEN")) await refreshConfig();
+    },
+    [store, uploads, refreshConfig],
+  );
   return {
     ...state,
+    uploads,
+    isUploading: state.documents.some((document) => document.status === "uploading"),
+    attach,
+    removeDocument: store.removeDocument,
     isBusy: state.status === "submitting" || state.status === "streaming",
     send: store.send,
     stop: store.stop,

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createAssistantClient, createChatStore } from "@assistkit/client";
 import type { AssistantClient, AssistantClientOptions, ChatError, ChatStore, HeadersSource, PublicAssistantConfig, StorageLike, UiConfig } from "@assistkit/client";
 
@@ -22,6 +22,13 @@ export interface AssistantLabels {
   readonly incomplete: string;
   readonly suggestions: string;
   readonly assistantName: string;
+  readonly attachDocument: string;
+  readonly documents: string;
+  /** Followed by the file name. */
+  readonly removeDocument: string;
+  readonly uploading: string;
+  readonly sources: string;
+  readonly openSource: string;
 }
 
 export const DEFAULT_LABELS: AssistantLabels = {
@@ -43,6 +50,12 @@ export const DEFAULT_LABELS: AssistantLabels = {
   incomplete: "Incomplete answer",
   suggestions: "Suggested questions",
   assistantName: "Assistant",
+  attachDocument: "Attach a document",
+  documents: "Attached documents",
+  removeDocument: "Remove",
+  uploading: "Uploading",
+  sources: "Sources",
+  openSource: "Open document",
 };
 
 export interface AssistantContextValue {
@@ -51,6 +64,12 @@ export interface AssistantContextValue {
   /** The server's public config, once loaded. */
   readonly config: PublicAssistantConfig | undefined;
   readonly configError: ChatError | undefined;
+  /**
+   * Loads the server's config again, for example after an administrator turned uploads on or off. Also happens
+   * when the page becomes visible again and when the server refuses an upload. Never rejects; if it fails, the
+   * config already loaded is kept.
+   */
+  readonly refreshConfig: () => Promise<void>;
   /** Server UI settings with the provider's `ui` prop merged over them. */
   readonly ui: UiConfig;
   readonly labels: AssistantLabels;
@@ -131,23 +150,35 @@ export function AssistantProvider(props: AssistantProviderProps): ReactNode {
     [client],
   );
 
-  useEffect(() => {
+  const loading = useRef<AbortController | undefined>(undefined);
+  const refreshConfig = useCallback(async () => {
+    // Only the latest request counts, so an older answer cannot overwrite a newer one.
+    loading.current?.abort();
     const controller = new AbortController();
-    client
-      .getConfig({ signal: controller.signal })
-      .then((value) => {
-        setConfig(value);
-        setConfigError(undefined);
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        const failure = error as Partial<ChatError>;
-        setConfigError({ code: failure.code ?? "NETWORK_ERROR", message: failure.message ?? "The assistant is unavailable.", retryable: true });
-      });
-    return () => {
-      controller.abort();
-    };
+    loading.current = controller;
+    try {
+      const value = await client.getConfig({ signal: controller.signal });
+      if (controller.signal.aborted) return;
+      setConfig(value);
+      setConfigError(undefined);
+    } catch (error) {
+      if (controller.signal.aborted || configRef.current) return;
+      const failure = error as Partial<ChatError>;
+      setConfigError({ code: failure.code ?? "NETWORK_ERROR", message: failure.message ?? "The assistant is unavailable.", retryable: true });
+    }
   }, [client]);
+
+  useEffect(() => {
+    void refreshConfig();
+    const onVisible = (): void => {
+      if (document.visibilityState === "visible") void refreshConfig();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      loading.current?.abort();
+    };
+  }, [refreshConfig]);
 
   useEffect(() => {
     if (props.conversationId === undefined) void store.restore();
@@ -158,8 +189,8 @@ export function AssistantProvider(props: AssistantProviderProps): ReactNode {
   }, [store, props.conversationId]);
 
   const value = useMemo<AssistantContextValue>(
-    () => ({ client, store, config, configError, ui: mergeUi(config?.ui, props.ui), labels: { ...DEFAULT_LABELS, ...props.labels } }),
-    [client, store, config, configError, props.ui, props.labels],
+    () => ({ client, store, config, configError, refreshConfig, ui: mergeUi(config?.ui, props.ui), labels: { ...DEFAULT_LABELS, ...props.labels } }),
+    [client, store, config, configError, refreshConfig, props.ui, props.labels],
   );
   return <AssistantContext.Provider value={value}>{props.children}</AssistantContext.Provider>;
 }
